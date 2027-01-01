@@ -43,3 +43,6 @@ Thumbs.db
 
 # Graphify (generated, can contain absolute paths)
 graphify-out/
+
+# Your own resumes, imported on first start
+backend/private/

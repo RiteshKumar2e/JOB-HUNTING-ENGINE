@@ -9,12 +9,12 @@ import re
 import unicodedata
 from datetime import datetime
 
-from ..schemas import Experience, Profile, Project
+from ..schemas import Experience, Profile, ProfileView, Project
 from .matching import title_matches
 from .scoring import profile_text
 from .text import find_skills, norm, skill_wording, split_requirements
 
-METRIC = re.compile(r"(?<![\w*.])[~₹$]?\d[\d,]*(?:\.\d+)?\s?(?:%(?:\s?±\s?[\d.]+%?)?|\+|x\b|[MK](?:\b|-)|ms\b|s\b|(?:images|users|participants|teams|endpoints|parameters|seeds|schemes|percentile|languages)\b)[\w]*")
+METRIC = re.compile(r"(?<![\w*.])[~₹$]?\d[\d,]*(?:\.\d+)?\s?(?:%(?:\s?±\s?[\d.]+%?)?|\+|x\b|[MKk](?:\b|-|\+)|ms\b|s\b|(?:images|users|participants|teams|endpoints|parameters|seeds|schemes|percentile|languages)\b)[\w]*")
 MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 
 
@@ -59,13 +59,56 @@ def wanted_skills(description: str) -> dict[str, float]:
     return out
 
 
+def same_thing(a: str, b: str) -> bool:
+    """Whether two headings name the same job or project in slightly different words."""
+    words = lambda s: set(norm(s.replace("&", " and ")).split()) - {"and", "the", "of", "for"}
+    x, y = words(a), words(b)
+    return bool(x and y) and len(x & y) / len(x | y) >= 0.7
+
+
+def project_key(name: str) -> str:
+    return norm(re.split(r"\s*(?::|\||–|—| - )\s*", name)[0])
+
+
+def track_fit(track, wanted: dict[str, float], job_title: str) -> float:
+    """How well a track speaks to this job: what it proves, plus how much its own headline says so."""
+    everything = find_skills("\n".join([track.summary, *(", ".join(g.items) for g in track.skills), *(b for x in [*track.experience, *track.projects] for b in x.bullets)]))
+    headline = find_skills(track.summary + "\n" + track.name)
+    title = find_skills(job_title)
+    words = set(norm(track.summary + " " + track.name).split())
+    shared = words & (set(norm(job_title).split()) - {"and", "of", "the", "engineer", "developer", "intern", "senior", "junior"})
+    return sum(w for s, w in wanted.items() if s in everything) + sum(w for s, w in wanted.items() if s in headline) + 4 * len(shared) + 4 * sum(s in headline for s in title)
+
+
+def view_for(p: Profile, job: dict, track_name: str | None = None) -> ProfileView:
+    """Pick the track that suits the job, then add jobs, projects and skills only the other tracks have."""
+    wanted = wanted_skills(job.get("description") or "")
+    if not p.tracks:
+        return ProfileView(**p.model_dump())
+    main = next((t for t in p.tracks if t.name == track_name), None) or max(p.tracks, key=lambda t: track_fit(t, wanted, job["title"]))
+    main = main.model_copy(deep=True)
+    for other in (t for t in p.tracks if t.name != main.name):
+        main.experience += [e for e in other.experience if not any(same_thing(f"{e.title} {e.company}", f"{m.title} {m.company}") for m in main.experience)]
+        main.projects += [x for x in other.projects if project_key(x.name) not in {project_key(m.name) for m in main.projects}]
+        have = {i.lower() for g in main.skills for i in g.items}
+        for g in other.skills:
+            extra = [i for i in g.items if i.lower() not in have and any(s in wanted for s in find_skills(i))]
+            home = next((m for m in main.skills if norm(m.category) == norm(g.category)), None)
+            if extra and home:
+                home.items += extra
+            elif extra:
+                main.skills.append(g.model_copy(update={"items": extra}))
+    data = main.model_dump()
+    return ProfileView(**p.model_dump(), track=data.pop("name"), **data)
+
+
 def claimable_titles(p: Profile, job_title: str) -> list[str]:
     roles = p.preferences.target_roles
     first = title_matches(job_title, roles)
     return ([first] if first else []) + [r for r in roles if r != first]
 
 
-def build_summary(p: Profile, wanted: dict[str, float], job_title: str) -> str:
+def build_summary(p: ProfileView, wanted: dict[str, float], job_title: str) -> str:
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", p.summary.strip()) if s.strip()]
     if sentences:
         keep = {0, *sorted(range(1, len(sentences)), key=lambda i: -relevance(sentences[i], wanted))[:2]}
@@ -96,7 +139,7 @@ def build_summary(p: Profile, wanted: dict[str, float], job_title: str) -> str:
     return text
 
 
-def build(p: Profile, job: dict) -> dict:
+def build(p: ProfileView, job: dict) -> dict:
     wanted = wanted_skills(job.get("description") or "")
     have = find_skills(profile_text(p))
     fresher = (p.total_experience_months or 0) < 12
@@ -121,12 +164,12 @@ def build(p: Profile, job: dict) -> dict:
         return {"left": e.title, "right": span(e.start, e.end), "sub": " | ".join(filter(None, (e.company, e.location, f"({e.about})" if e.about else ""))), "bullets": bullets(e.bullets, 5)}
 
     def project_entry(x: Project) -> dict:
-        return {"left": x.name, "right": short_date(x.date), "sub": " | ".join(re.sub(r"^https?://(www\.)?", "", u).rstrip("/") for u in x.links), "bullets": bullets(x.bullets, 3)}
+        return {"left": x.name, "right": short_date(x.date), "sub": " | ".join([", ".join(x.tech)] * bool(x.tech) + [re.sub(r"^https?://(www\.)?", "", u).rstrip("/") for u in x.links]), "bullets": bullets(x.bullets, 3)}
 
     ordered = sorted(p.experience, key=lambda e: (date_key(e.end), date_key(e.start)), reverse=True)
     paid = [e for e in ordered if e.kind == "employment"]
     interns = [e for e in ordered if e.kind != "employment"]
-    projects = sorted(p.projects, key=lambda x: -sum(relevance(b, wanted) for b in x.bullets))[:3]
+    projects = sorted(p.projects, key=lambda x: -sum(relevance(b, wanted) for b in [*x.bullets, ", ".join(x.tech)]))[:3]
 
     sections = [{"key": "summary", "heading": "Professional Summary", "text": build_summary(p, wanted, job["title"])},
                 {"key": "skills", "heading": "Technical Skills" if have else "Core Skills", "rows": rows}]
@@ -145,11 +188,11 @@ def build(p: Profile, job: dict) -> dict:
     if p.achievements:
         sections.append({"key": "achievements", "heading": "Awards and Achievements", "lines": [bold_metrics(": ".join(filter(None, (a.title, a.detail)))) for a in p.achievements]})
     if p.leadership:
-        sections.append({"key": "leadership", "heading": "Leadership", "lines": [" | ".join(filter(None, (", ".join(filter(None, (l.role, l.organisation))), span(l.start, l.end), l.detail))) for l in p.leadership]})
+        sections.append({"key": "leadership", "heading": "Leadership", "lines": [" | ".join(filter(None, (", ".join(filter(None, (l.role, l.organisation))), span(l.start, l.end), l.detail))) for l in sorted(p.leadership, key=lambda l: date_key(l.end), reverse=True)]})
     sections.append({"key": "education", "heading": "Education", "entries": [{"left": e.degree, "right": span(e.start, e.end), "sub": " | ".join(filter(None, (e.institution, e.location, e.grade))), "bullets": []} for e in p.education]})
 
     short = lambda u: re.sub(r"^https?://(www\.)?", "", u).rstrip("/")
-    return {"name": p.personal.name.upper(), "titles": claimable_titles(p, job["title"])[:3], "tools": tools,
+    return {"track": p.track, "name": p.personal.name.upper(), "titles": claimable_titles(p, job["title"])[:3], "tools": tools,
             "contact": [x for x in (p.personal.phone, p.personal.email, short(p.links.linkedin), short(p.links.github), short(p.links.portfolio), p.personal.city) if x],
             "sections": [s for s in sections if any(s.get(k) for k in ("text", "rows", "entries", "lines"))]}
 

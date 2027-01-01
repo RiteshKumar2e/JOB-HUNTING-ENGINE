@@ -3,21 +3,34 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..db import audit, dumps, get_db, get_setting, now_iso
+from ..config import BACKEND_DIR
+from ..db import audit, get_db, get_setting, now_iso
 from ..errors import NeedsSetup
 from ..schemas import Profile, ScoringPrefs
 
 DATA = Path(__file__).resolve().parent.parent / "data"
+RESUMES = BACKEND_DIR / "private" / "resumes"
 
 
 async def seed() -> None:
     db = get_db()
-    data = Profile.model_validate_json((DATA / "seed_profile.json").read_text(encoding="utf-8"))
     companies = json.loads((DATA / "companies.json").read_text(encoding="utf-8"))
     if not await db.one("SELECT id FROM profile"):
+        data = first_profile()
         await db.execute("INSERT OR IGNORE INTO profile(id,data,updated_at) VALUES (1,?,?)", (data.model_dump_json(), now_iso()))
     if not await db.one("SELECT id FROM companies LIMIT 1"):
         await db.transaction([("INSERT OR IGNORE INTO companies(name,provider,slug) VALUES (?,?,?)", (c["name"], c["provider"], c["slug"])) for c in companies])
+
+
+def first_profile() -> Profile:
+    """Starting facts plus any resumes in private/resumes (Name.pdf becomes the track Name). Always unconfirmed."""
+    from . import resume_import
+    profile = Profile.model_validate_json((DATA / "seed_profile.json").read_text(encoding="utf-8"))
+    for path in sorted(RESUMES.glob("*")) if RESUMES.exists() else []:
+        if path.suffix.lower() in (".pdf", ".docx"):
+            parsed = resume_import.parse(resume_import.extract_text(path.name, path.read_bytes()), path.stem)
+            profile = resume_import.merge(profile, Profile.model_validate(parsed["profile"]))
+    return profile
 
 
 async def load_profile() -> tuple[Profile, str | None]:
@@ -52,7 +65,7 @@ def checklist(p: Profile) -> list[dict]:
     return [
         item("Name", p.personal.name, True), item("Email", p.personal.email, True), item("Phone", p.personal.phone, True),
         item("Target roles", p.preferences.target_roles, True), item("Cities or remote", p.preferences.cities or "remote" in p.preferences.work_modes, True),
-        item("Skills", any(g.items for g in p.skills), True), item("Experience or projects with details", any(x.bullets for x in [*p.experience, *p.projects]), True),
+        item("Skills", any(g.items for t in p.tracks for g in t.skills), True), item("Experience or projects with details", any(x.bullets for t in p.tracks for x in [*t.experience, *t.projects]), True),
         item("Total experience", p.total_experience_months is not None), item("Current CTC", p.compensation.is_fresher or p.compensation.current_lpa is not None),
         item("Expected CTC", p.compensation.expected_lpa is not None), item("Notice period", p.notice.days is not None),
         item("Relocation", p.relocation.willing is not None), item("Work authorisation", p.work_authorization),

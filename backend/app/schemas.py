@@ -52,6 +52,7 @@ class Experience(Model):
 class Project(Model):
     name: Line = ""
     date: Line = ""
+    tech: list[Line] = []
     links: list[Url] = []
     bullets: list[Text] = []
 
@@ -59,6 +60,15 @@ class Project(Model):
 class SkillGroup(Model):
     category: Line = ""
     items: list[Line] = []
+
+
+class Track(Model):
+    """One way of presenting yourself, usually one uploaded resume (for example ML or Software)."""
+    name: Line = ""
+    summary: Text = ""
+    skills: list[SkillGroup] = []
+    experience: list[Experience] = []
+    projects: list[Project] = []
 
 
 class Certification(Model):
@@ -126,12 +136,9 @@ class Relocation(Model):
 
 class Profile(Model):
     personal: Personal = Personal()
-    summary: Text = ""
+    tracks: list[Track] = Field([], max_length=5)
     total_experience_months: int | None = Field(None, ge=0, le=720)
     education: list[Education] = []
-    experience: list[Experience] = []
-    projects: list[Project] = []
-    skills: list[SkillGroup] = []
     certifications: list[Certification] = []
     achievements: list[Achievement] = []
     leadership: list[Leadership] = []
@@ -143,6 +150,15 @@ class Profile(Model):
     relocation: Relocation = Relocation()
     work_authorization: Text = ""
     reason_for_leaving: Text = ""
+
+
+class ProfileView(Profile):
+    """The profile as seen through one track, with what that track lacks filled in from the others."""
+    track: Line = ""
+    summary: Text = ""
+    skills: list[SkillGroup] = []
+    experience: list[Experience] = []
+    projects: list[Project] = []
 
 
 class ScoringPrefs(Model):

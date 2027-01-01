@@ -83,7 +83,7 @@ def render_pdf(content: dict, size: float = 10.5) -> tuple[bytes, int]:
         story.append(Paragraph(f"<b>{_markup(' | '.join(content['titles']))}</b>", centre))
     if content["tools"]:
         story.append(Paragraph(_markup(", ".join(content["tools"])), centre))
-    story.append(Paragraph(_markup(" | ".join(content["contact"])), ParagraphStyle("contact", parent=centre, fontSize=min(size, 10))))
+    story.append(Paragraph(_markup(" | ".join(content["contact"])), ParagraphStyle("contact", parent=centre, fontSize=min(size, 9.5))))
     for s in content["sections"]:
         block: list = [Spacer(1, 4.5), Paragraph(f"<b>{_markup(s['heading'].upper())}</b>", ParagraphStyle("h", parent=body, fontSize=size + 0.5)),
                        HRFlowable(width="100%", thickness=0.6, color="black", spaceBefore=1, spaceAfter=2.5)]
@@ -167,7 +167,7 @@ def render_docx(content: dict, size: float = 10.5) -> bytes:
     if content["tools"]:
         para(", ".join(content["tools"]), True)
     for r in para(" | ".join(content["contact"]), True).runs:
-        r.font.size = Pt(min(size, 10))
+        r.font.size = Pt(min(size, 9.5))
     for s in content["sections"]:
         h = doc.add_heading(level=2)
         h.paragraph_format.space_before, h.paragraph_format.space_after = Pt(4), Pt(2)

@@ -37,7 +37,8 @@ def produce(profile: Profile, job: dict, content: dict, *, auto_fit: bool = True
     checks.append({"check": "Bullets start with an active verb", "ok": not weak, "detail": "; ".join(weak)})
     matched = [k["keyword"] for k in report["keywords"] if k["status"] in ("GOOD", "ONCE")]
     first = next((e["left"] for s in content["sections"] if s["key"] == "projects" for e in s["entries"][:1]), None)
-    changed = [f"Led with the skills this job names: {', '.join(matched[:5])}" if matched else "None of this job's named skills are in your profile",
+    changed = [f"Based on your {content['track']} resume" if content.get("track") else "Based on your profile",
+               f"Led with the skills this job names: {', '.join(matched[:5])}" if matched else "None of this job's named skills are in your profile",
                f"Put {first} first among the projects" if first else "No projects in the profile",
                f"Left out {len(dropped)} less relevant line(s) to fit" if dropped else "Kept every selected line"]
     return content, {**report, "truth": truth, "checks": checks, "changed": changed, "dropped": dropped, "font_size": size}, pdf, rr.render_docx(content, size)
@@ -51,12 +52,12 @@ async def _store(job: dict, profile: Profile, content: dict, report: dict, pdf: 
     return await get_resume(res.last_id)
 
 
-async def generate(job_id: int) -> dict:
+async def generate(job_id: int, track: str | None = None) -> dict:
     profile = await require_confirmed()
     job = await get_job(job_id)
     if not (job["description"] or "").strip():
         raise AppError("This job has no description yet. Paste it on the job page first.", "DESCRIPTION_MISSING", 409)
-    content, report, pdf, docx = await asyncio.to_thread(lambda: produce(profile, job, rb.build(profile, job)))
+    content, report, pdf, docx = await asyncio.to_thread(lambda: produce(profile, job, rb.build(rb.view_for(profile, job, track), job)))
     return await _store(job, profile, content, report, pdf, docx)
 
 

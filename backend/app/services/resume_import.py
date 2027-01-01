@@ -11,6 +11,7 @@ from pypdf.errors import PyPdfError
 
 from ..errors import AppError
 from ..schemas import Profile
+from .text import norm
 
 MAX_BYTES = 5 * 1024 * 1024
 HEADINGS = [("summary", r"(?:professional |career )?(?:summary|objective|profile)|about me"), ("education", r"education(?:al qualifications?)?|academics?"),
@@ -24,6 +25,7 @@ MONTH = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
 DATE = rf"(?:{MONTH}\s+\d{{4}}|\d{{1,2}}/\d{{4}}|\d{{4}}|present|current)"
 SPAN = re.compile(rf"(?i)({DATE})\s*(?:-|–|—|to)\s*({DATE})")
 ONE_DATE = re.compile(rf"(?i)\b({MONTH}\s+\d{{4}})\b")
+ROLE = re.compile(r"(?i)^(?:(?:vice |joint )?president|general secretary|secretary|treasurer|(?:\w+ ){0,2}lead|coordinator|captain|head|volunteer|campus ambassador|mentor)\b")
 BULLET = re.compile(r"^\s*(?:[•●▪◦∙‣·*]|-\s|–\s)\s*")
 URL = re.compile(r"(?i)\b(?:https?://)?(?:[\w-]+\.)+(?:com|in|io|info|org|net|dev|me|ai|app|online|co|tech|xyz)(?:\.in)?(?:/[\w./~%\-#?=&]*)?(?![\w@])")
 
@@ -105,11 +107,11 @@ def _links(text: str) -> list[str]:
     return [u if "://" in u else "https://" + u for u in dict.fromkeys(m[0].rstrip("./") for m in URL.finditer(text))]
 
 
-def parse(text: str) -> dict:
+def parse(text: str, track: str = "Resume") -> dict:
     s = _sections(text)
     header = "\n".join(s["header"])
     found: dict = {"personal": {}, "links": {"other": []}}
-    warnings = []
+    warnings, unplaced = [], []
     if s["header"]:
         found["personal"]["name"] = s["header"][0].title() if s["header"][0].isupper() else s["header"][0]
     mail = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", header)
@@ -139,6 +141,8 @@ def parse(text: str) -> dict:
         found["summary"] = out
 
     found["skills"] = []
+    # "Frontend: React, Vite | Databases: MySQL" is two rows on one line.
+    s["skills"] = [part for line in s.get("skills", []) for part in re.split(r"\s*\|\s*(?=[A-Z][\w ]+:\s)", line)]
     for line in s.get("skills", []):
         line = BULLET.sub("", line)
         cat, sep, items = line.partition(":")
@@ -155,23 +159,33 @@ def parse(text: str) -> dict:
         if not head:
             continue
         m = SPAN.search(head[0])
-        parts = _clean(re.split(r"\||\t| {3,}", SPAN.sub("", head[0])))
+        rest = SPAN.sub("", head[0])
+        piped = "|" in rest
+        parts = _clean(re.split(r"\||\t| {3,}" if piped else r",|\t| {3,}", rest))
+        used = 1
         if len(parts) < 2 and len(head) > 1:
             parts += _clean(re.split(r"\||\t| {3,}", head[1]))
+            used = 2
+        unplaced += head[used:]
+        place = parts.pop() if len(parts) > 2 and parts[-1].lower() in ("remote", "hybrid", "onsite", "on-site") else ""
         title = parts[0] if parts else ""
         kind = "research" if "research" in title.lower() else "internship" if "intern" in title.lower() else "employment"
-        found["experience"].append({"kind": kind, "title": title, "company": ", ".join(parts[1:]), "start": m[1] if m else "", "end": m[2] if m else "", "bullets": bullets})
+        found["experience"].append({"kind": kind, "title": title, "company": ", ".join(parts[1:]), "location": place, "start": m[1] if m else "", "end": m[2] if m else "", "bullets": bullets})
         if not m:
             warnings.append(f"Couldn't read the dates for “{title}”")
 
     found["projects"] = []
+    label = re.compile(r"(?i)\s*\|\s*(?:live(?: demo)?|demo|github|code|link|website)\b")
     for block in _blocks(s.get("projects", [])):
         head, bullets = _bullets(block)
         if not head:
             continue
         d = SPAN.search(head[0]) or ONE_DATE.search(head[0])
-        name = _clean([(head[0][: d.start()] if d else head[0])])
-        found["projects"].append({"name": name[0].split(" | ")[0] if name else "", "date": d[0] if d else "", "links": _links("\n".join(head)), "bullets": bullets})
+        name = _clean([label.sub("", head[0][: d.start()] if d else head[0])])
+        plain = [h for h in head[1:] if not URL.search(h)]
+        tech = _clean(re.split(r"[,|]", plain[0])) if plain and plain[0].count(",") >= 2 else []
+        unplaced += plain[1 if tech else 0:]
+        found["projects"].append({"name": name[0].split(" | ")[0] if name else "", "date": d[0] if d else "", "tech": tech, "links": _links("\n".join(h for h in head if h not in plain)), "bullets": bullets})
 
     found["education"] = []
     for line in s.get("education", []):
@@ -179,6 +193,8 @@ def parse(text: str) -> dict:
         grade = re.search(r"(?i)(?:cgpa|gpa|percentage|marks)\s*:?\s*[\d.]+(?:\s*/\s*\d+|\s*%)?", line)
         rest = SPAN.sub("", line.replace(grade[0], "") if grade else line)
         parts = _clean(re.split(r"\||\t", rest))
+        if len(parts) == 1 and "," in parts[0]:
+            parts = _clean(parts[0].split(","))
         if parts and (m or grade) and len(parts) >= 2:
             found["education"].append({"degree": parts[0], "institution": parts[1], "location": parts[2] if len(parts) > 2 else "", "grade": re.sub(r"\s*:\s*", " ", grade[0]) if grade else "", "start": m[1] if m else "", "end": m[2] if m else ""})
         elif found["education"] and grade:
@@ -191,16 +207,76 @@ def parse(text: str) -> dict:
     found["certifications"] = [{"name": x} for x in lines("certifications")]
     found["achievements"], found["leadership"] = [], []
     for line in lines("achievements") + lines("leadership"):
-        is_role = re.search(r"(?i)\b(?:president|secretary|lead|coordinator|captain|head|volunteer|ambassador|mentor)\b", line)
-        for part in _clean(line.split("|")):
-            if is_role:
-                role, _, org = part.partition(",")
-                found["leadership"].append({"role": role, "organisation": org.strip()})
-            else:
+        org = ""
+        for part in _clean(re.split(r"[|;]", line.rstrip("."))):
+            if not ROLE.match(part):
                 found["achievements"].append({"title": part})
+                continue
+            m = SPAN.search(part) or re.search(r"(?i)\b(since )?((?:19|20)\d\d)\b", part)
+            bits = _clean((part.replace(m[0], "") if m else part).split(","))
+            org = ", ".join(bits[1:]) or org  # "President, 2025" after "Secretary, Society" is the same society
+            start = end = ""
+            if m:
+                start, end = (m[1], m[2]) if m.re is SPAN else (m[2], "Present" if m[1] else m[2])
+            found["leadership"].append({"role": bits[0], "organisation": org, "start": start, "end": end})
+    if unplaced:
+        warnings.append("Not imported, add it by hand if you need it: " + " / ".join(unplaced))
     for key in ("summary", "education", "skills", "experience"):
         if not s.get(key):
             warnings.append(f"No {key} section was recognised")
     if re.search(r"[a-z]-\n[a-z]", text):
         warnings.append("Some words were split across lines and have been rejoined. Check hyphenated words in the bullets.")
+    found["tracks"] = [{"name": track, **{k: found.pop(k) for k in ("summary", "skills", "experience", "projects") if k in found}}]
     return {"profile": Profile.model_validate(found).model_dump(), "warnings": warnings}
+
+
+COMMON = {"hackathon", "finalist", "national", "runner", "up", "rank", "2nd", "1st", "3rd", "position", "online", "offline", "aju", "arka", "jain", "university", "teams", "top", "global"}
+
+
+def _overlaps(a: str, b: str) -> bool:
+    """Same award or paper worded differently: the distinctive words of the shorter one are in the longer one."""
+    words = lambda s: {w for w in norm(s).split() if w not in COMMON and not w.isdigit() and len(w) > 2}
+    x, y = sorted((words(a), words(b)), key=len)
+    return norm(a) == norm(b) or (bool(x) and len(x & y) / len(x) >= 0.85)
+
+
+def merge(current: Profile, new: Profile) -> Profile:
+    """Add an imported resume. Its tracks replace tracks of the same name; shared lists gain only what's new.
+    Personal answers (CTC, notice, preferences) are never touched."""
+    out = current.model_copy(deep=True)
+    for t in new.tracks:
+        at = next((i for i, x in enumerate(out.tracks) if x.name.lower() == t.name.lower()), None)
+        if at is None:
+            out.tracks.append(t)
+        else:
+            out.tracks[at] = t
+    if new.tracks:  # the placeholder is only there until a real resume arrives
+        out.tracks = [t for t in out.tracks if t.name != "Starter"]
+    for group in ("personal", "links"):
+        target, source = getattr(out, group), getattr(new, group)
+        for field in type(source).model_fields:
+            if getattr(source, field) and not getattr(target, field):
+                setattr(target, field, getattr(source, field))
+    for e in new.education:
+        twin = next((x for x in out.education if norm(x.institution) == norm(e.institution)), None)
+        if twin is None:
+            out.education.append(e)
+        else:
+            for field in type(e).model_fields:
+                if not getattr(twin, field):
+                    setattr(twin, field, getattr(e, field))
+    out.publications += [x for x in new.publications if not any(_overlaps(x, y) for y in out.publications)]
+    out.certifications += [x for x in new.certifications if not any(_overlaps(x.name, y.name) for y in out.certifications)]
+    for a in new.achievements:
+        same = [y for y in out.achievements if _overlaps(f"{a.title} {a.detail}", f"{y.title} {y.detail}")]
+        if not same:
+            out.achievements.append(a)
+        elif len(a.title + a.detail) > len(same[0].title + same[0].detail):
+            out.achievements[out.achievements.index(same[0])] = a  # keep the fuller wording
+    for l in new.leadership:
+        twin = next((y for y in out.leadership if norm(y.role) == norm(l.role)), None)
+        if twin is None:
+            out.leadership.append(l)
+        elif not (twin.start or twin.end):
+            twin.start, twin.end = l.start, l.end
+    return out

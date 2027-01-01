@@ -10,11 +10,13 @@ from .text import find_skills, parse_experience, parse_salary, scam_signals, spl
 
 def profile_text(p: Profile) -> str:
     """Everything that counts as proof of a skill. Target roles and wishes are left out on purpose."""
-    lines = [p.summary, *(f"{g.category}: {', '.join(g.items)}" for g in p.skills)]
-    for e in p.experience:
-        lines += [e.title, *e.bullets]
-    for x in p.projects:
-        lines += [x.name, *x.bullets]
+    lines = []
+    for t in p.tracks:
+        lines += [t.summary, *(f"{g.category}: {', '.join(g.items)}" for g in t.skills)]
+        for e in t.experience:
+            lines += [e.title, *e.bullets]
+        for x in t.projects:
+            lines += [x.name, ", ".join(x.tech), *x.bullets]
     lines += [c.name for c in p.certifications] + list(p.publications) + [e.degree for e in p.education]
     return "\n".join(lines)
 
