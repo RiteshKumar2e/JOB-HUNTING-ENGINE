@@ -58,7 +58,9 @@ def site():
 
 @pytest.fixture(scope="module")
 def chrome():
-    return BrowserWorker()
+    worker = BrowserWorker()
+    worker.settle_polls, worker.confirm_polls = 5, 6  # local pages answer at once
+    return worker
 
 
 @pytest.fixture(autouse=True)

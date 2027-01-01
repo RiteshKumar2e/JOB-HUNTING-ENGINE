@@ -28,6 +28,7 @@ def _out(v):
 class FakeTurso(httpx.AsyncBaseTransport):
     def __init__(self):
         self.db = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
+        self.db.execute("PRAGMA foreign_keys=ON")  # libSQL enforces these
         self.fail_with = None
 
     def _run(self, stmt):

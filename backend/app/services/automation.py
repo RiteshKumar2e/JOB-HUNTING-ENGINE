@@ -52,6 +52,9 @@ class Paused(AppError):
 
 
 class BrowserWorker:
+    settle_polls = 24  # half-seconds to wait for a form to appear
+    confirm_polls = 40  # half-seconds to wait for a confirmation after Submit
+
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._pw = self._browser = None
@@ -135,9 +138,9 @@ class BrowserWorker:
     async def _settled(self, page) -> dict:
         """Wait until the number of fields stops changing (forms are often built by scripts)."""
         last, state = -1, None
-        for _ in range(24):
+        for _ in range(self.settle_polls):
             state = await page.evaluate(SCRIPT)
-            if state["fields"] and len(state["fields"]) == last:
+            if state["fields"] and len(state["fields"]) == last or (not state["fields"] and CLOSED.search(state["text"])):
                 break
             last = len(state["fields"])
             await page.wait_for_timeout(500)
@@ -304,7 +307,7 @@ class BrowserWorker:
         s.busy = True
         try:
             await s.page.click(f"[data-jh='{buttons[0]['id']}']", timeout=10000, no_wait_after=True)
-            for _ in range(40):
+            for _ in range(self.confirm_polls):
                 await s.page.wait_for_timeout(500)
                 try:
                     text = await s.page.evaluate("document.body.innerText")

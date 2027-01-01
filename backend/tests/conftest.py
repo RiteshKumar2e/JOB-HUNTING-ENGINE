@@ -24,7 +24,7 @@ async def db(monkeypatch, tmp_path):
     database = Database(LIVE or "https://fake.turso.io", transport=fake)
     database.fake = fake
     if LIVE:
-        for r in await database.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' AND name NOT LIKE 'libsql_%'"):
+        for r in await database.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' AND name NOT LIKE 'libsql_%' ORDER BY rowid DESC"):
             await database.execute(f'DROP TABLE "{r["name"]}"')
     set_db(database)
     await prepare_database()
