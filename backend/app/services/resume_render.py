@@ -13,6 +13,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
+import pypdfium2
+from PIL import Image
 from pypdf import PdfReader
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -223,3 +225,20 @@ def check_pdf(pdf: bytes, content: dict, max_pages: int) -> list[dict]:
         {"check": "Skills sit above Experience", "ok": "skills" in order and order.index("skills") < work, "detail": ""},
         {"check": "No icons, photos or graphics", "ok": images == 0, "detail": f"{images} images"},
     ]
+
+
+def pdf_picture(pdf: bytes) -> bytes:
+    """Every page of a PDF, one under the other, as a PNG sharp enough for high-density screens."""
+    doc = pypdfium2.PdfDocument(pdf)
+    try:
+        pages = [page.render(scale=2).to_pil().convert("L") for page in doc]
+    finally:
+        doc.close()
+    sheet = Image.new("L", (max(p.width for p in pages), sum(p.height for p in pages) + 16 * (len(pages) - 1)), 225)
+    top = 0
+    for p in pages:
+        sheet.paste(p, (0, top))
+        top += p.height + 16
+    out = io.BytesIO()
+    sheet.save(out, "PNG", optimize=True)
+    return out.getvalue()

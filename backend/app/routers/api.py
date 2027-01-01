@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date, datetime, timezone
 from time import perf_counter
@@ -16,6 +17,7 @@ from ..errors import AppError, NotFound
 from ..providers import PROVIDERS, Posting
 from ..schemas import AutomationPrefs, Model, Profile, ScoringPrefs, Url
 from ..services import analytics, answers, applications, commands, discovery, gmail, jobs, manual, profile as profiles, resume_import, resumes, tracker
+from ..services.resume_render import pdf_picture
 from ..services.resume_builder import view_for, track_fit, wanted_skills
 from ..services.tasks import task_out, tasks
 
@@ -350,6 +352,13 @@ class ResumeContent(Model):
 @router.put("/resumes/{resume_id}", status_code=201)
 async def edit_resume(resume_id: int, body: ResumeContent):
     return await resumes.save_edit(resume_id, body.model_dump(exclude_none=True))
+
+
+@router.get("/resumes/{resume_id}/preview")
+async def resume_preview(resume_id: int):
+    """The PDF as a picture. Phone browsers can't show a PDF inside a page."""
+    _, body = await resumes.get_file(resume_id, "pdf")
+    return Response(await asyncio.to_thread(pdf_picture, body), media_type="image/png")
 
 
 @router.get("/resumes/{resume_id}/file/{kind}")

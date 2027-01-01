@@ -20,13 +20,13 @@ export function CommandDialog({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const navigate = useNavigate(), client = useQueryClient()
   const run = useMutation({
     mutationFn: (t: string) => api.post<Reply>('/commands', { text: t }),
-    onSuccess: r => { setText(''); if (r.task_id) watch(r.task_id); else client.invalidateQueries(); if (r.goto) navigate(r.goto); if (r.goto || r.task_id) close() },
+    onSuccess: r => { setText(''); if (r.task_id) watch(r.task_id); else client.invalidateQueries(); if (r.goto) navigate(`/app${r.goto}`); if (r.goto || r.task_id) close() },
   })
   function close() { run.reset(); onClose() }
   return <Dialog isOpen={isOpen} onOpenChange={open => !open && close()} width={520}>
     <DialogHeader title="Commands" subtitle="Numbers refer to today’s list on Discover Jobs." onOpenChange={close} />
     <form onSubmit={e => { e.preventDefault(); if (text.trim()) run.mutate(text) }}><VStack gap={3}>
-      <HStack gap={2} align="end"><TextInput hasAutoFocus width="100%" label="Command" isLabelHidden placeholder="Type a command, for example PREPARE 1,3" value={text} onChange={v => { setText(v); if (run.error || run.data) run.reset() }} /><Button type="submit" variant="primary" label="Run" isLoading={run.isPending} isDisabled={!text.trim()} /></HStack>
+      <HStack gap={2} align="end"><TextInput hasAutoFocus width="100%" label="Command" isLabelHidden placeholder="Type a command, for example PREPARE 1,3" value={text} onChange={v => { setText(v); if (run.error || run.data) run.reset() }} /><Button type="submit" variant="primary" label="Run" className="shrink-0" isLoading={run.isPending} isDisabled={!text.trim()} /></HStack>
       <ErrorNote error={run.error} />{run.data && !run.data.task_id && !run.data.goto && <Note tone="plain" title={run.data.message} />}
       <List density="compact" edge="outset">{COMMANDS.map(([c, what]) => <ListItem key={c} label={<Text weight="semibold">{c}</Text>} description={what} onClick={() => setText(c)} />)}</List>
     </VStack></form>

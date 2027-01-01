@@ -67,6 +67,8 @@ async def test_versions_and_refused_edits(api, ready):
     content["tools"] = ["Kubernetes"]
     bad = await api.put(f"/api/resumes/{one['id']}", json=content)
     assert bad.status_code == 422 and bad.json()["code"] == "UNSUPPORTED_FACTS"
+    picture = await api.get(f"/api/resumes/{one['id']}/preview")
+    assert picture.headers["content-type"] == "image/png" and picture.content.startswith(b"\x89PNG") and len(picture.content) < 600_000
     f = await api.get(f"/api/resumes/{one['id']}/file/pdf")
     assert f.content.startswith(b"%PDF") and "Asha_Rao_Acme_ML_Engineer_Resume.pdf" in f.headers["content-disposition"]
     assert [r["version"] for r in (await api.get(f"/api/resumes?job_id={job['id']}")).json()] == [2, 1]

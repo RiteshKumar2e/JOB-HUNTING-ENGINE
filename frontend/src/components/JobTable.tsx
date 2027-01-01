@@ -50,13 +50,13 @@ export function JobList({ jobs, numbered, label, busy, saving, stacked, onPrepar
     <IconButton size="sm" variant="ghost" label={`${j.shortlisted ? 'Remove from shortlist' : 'Shortlist'}: ${j.title}`} tooltip={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={saving} icon={<Icon icon={j.shortlisted ? BookmarkCheck : Bookmark} size="sm" color={j.shortlisted ? 'accent' : 'secondary'} />} onClick={() => onShortlist(j)} />
   </HStack>
   const columns: Column<Job>[] = [
-    ...(numbered ? [{ key: 'number', header: 'No.', width: 44, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
-    { key: 'score', header: 'Match', width: 64, cell: j => <Score bar value={j.score} /> },
-    { key: 'role', header: 'Role', width: { grow: 3, min: 190 }, cell: j => <VStack gap={1}><Link {...open(j)} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
+    ...(numbered ? [{ key: 'number', header: 'No.', width: 60, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
+    { key: 'score', header: 'Match', width: 84, cell: j => <Score bar value={j.score} /> },
+    { key: 'role', header: 'Role', width: { grow: 2.4, min: 190 }, cell: j => <VStack gap={1}><Link {...open(j)} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
     { key: 'place', header: 'Location', width: { grow: 1.5, min: 140 }, cell: j => <VStack gap={1}><Text maxLines={3}>{place(j)}</Text><Text color="secondary">{j.posted_at ? `Posted ${ago(j.posted_at).replace(/^[TY]/, c => c.toLowerCase())}` : 'Date not known'}</Text></VStack> },
-    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 120 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
-    { key: 'gap', header: 'Missing', width: { grow: 1, min: 100 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
-    { key: 'actions', header: 'Actions', width: 120, cell: actions },
+    { key: 'fit', header: 'Skills you have', width: { grow: 1.5, min: 120 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
+    { key: 'gap', header: 'Missing', width: { grow: 1.1, min: 100 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
+    { key: 'actions', header: 'Actions', width: 140, cell: actions },
   ]
   return <DataTable label={label} stacked={stacked} rows={jobs} rowKey={j => j.id} columns={columns} phone={j => ({
       start: <Score value={j.score} />,

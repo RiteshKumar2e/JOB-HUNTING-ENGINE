@@ -8,12 +8,12 @@ import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { day, plural, time } from '../components/format'
+import { PasswordInput } from '../components/PasswordInput'
 import { Empty, ErrorNote, Fields, Loaded, Page, Panel } from '../components/ui'
 import type { ProfileOut } from '../types'
 import { GmailPanel } from './Integrations'
@@ -103,7 +103,7 @@ function Account() {
   const [f, setF] = useState({ current: '', new: '', again: '' }), [tried, setTried] = useState(false)
   const save = useMutation({ meta: { done: 'Password changed. Other devices are signed out' }, mutationFn: () => api.post('/auth/password', { current: f.current, new: f.new }), onSuccess: () => { setF({ current: '', new: '', again: '' }); setTried(false) } })
   const bad = { current: !f.current && 'Enter your current password', new: f.new.length < 10 && 'Use 10 characters or more', again: f.again !== f.new && 'The passwords don’t match' }
-  const field = (k: keyof typeof f, label: string, autoComplete: 'current-password' | 'new-password') => <TextInput type="password" label={label} autoComplete={autoComplete} value={f[k]} onChange={v => setF({ ...f, [k]: v })} status={tried && bad[k] ? { type: 'error', message: bad[k] } : undefined} />
+  const field = (k: keyof typeof f, label: string, autoComplete: 'current-password' | 'new-password') => <PasswordInput label={label} autoComplete={autoComplete} value={f[k]} onChange={v => setF({ ...f, [k]: v })} error={tried && bad[k]} />
   return <><Panel title="Signed in as" action={<Button size="sm" label="Sign out" onClick={signOut} />}><MetadataList><MetadataListItem label="Name">{auth.data?.name}</MetadataListItem><MetadataListItem label="Email">{auth.data?.email}</MetadataListItem></MetadataList></Panel>
     <Panel title="Change password"><form noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!Object.values(bad).some(Boolean)) save.mutate() }}><VStack gap={4}><Fields>{field('current', 'Current password', 'current-password')}{field('new', 'New password', 'new-password')}{field('again', 'New password again', 'new-password')}</Fields><ErrorNote error={save.error} /><HStack><Button type="submit" variant="primary" label="Change password" isLoading={save.isPending} /></HStack></VStack></form></Panel></>
 }

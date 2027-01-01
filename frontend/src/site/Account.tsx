@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { safeNext, useAuth } from '../auth'
+import { PasswordInput } from '../components/PasswordInput'
 import { usePageMeta } from './meta'
 import { Site } from './Site'
 
@@ -43,7 +44,7 @@ export function Login() {
   return <Frame title="Sign in" lead={params.get('next') ? 'Sign in to open that page.' : 'Welcome back.'}>
     <form noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!bad.email && !bad.password) enter.mutate({ email, password }) }}><VStack gap={4}>
       <TextInput type="email" autoComplete="username" label="Email" value={email} onChange={setEmail} status={error(tried && bad.email)} />
-      <TextInput type="password" autoComplete="current-password" label="Password" value={password} onChange={setPassword} status={error(tried && bad.password)} />
+      <PasswordInput autoComplete="current-password" label="Password" value={password} onChange={setPassword} error={tried && bad.password} />
       {enter.error && <Banner status="error" title={enter.error.message} />}
       <Button type="submit" variant="primary" size="lg" className="min-h-11" label="Sign in" isLoading={enter.isPending} />
     </VStack></form>
@@ -64,9 +65,9 @@ export function Register() {
     <form noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!Object.values(bad).some(Boolean)) { const { again: _, ...body } = f; enter.mutate(body) } }}><VStack gap={4}>
       <TextInput autoComplete="name" label="Your name" value={f.name} onChange={set('name')} status={error(tried && bad.name)} />
       <TextInput type="email" autoComplete="username" label="Email" description="Used to sign in. JobHunt doesn’t send you mail." value={f.email} onChange={set('email')} status={error(tried && bad.email)} />
-      <TextInput type="password" autoComplete="new-password" label="Password" description="10 characters or more" value={f.password} onChange={set('password')} status={error(tried && bad.password)} />
-      <TextInput type="password" autoComplete="new-password" label="Password again" value={f.again} onChange={set('again')} status={error(tried && bad.again)} />
-      {key && <TextInput type="password" autoComplete="off" label="Setup key" description="APP_ACCESS_TOKEN from backend/.env" value={f.setup_key} onChange={set('setup_key')} status={error(tried && bad.setup_key)} />}
+      <PasswordInput autoComplete="new-password" label="Password" description="10 characters or more" value={f.password} onChange={set('password')} error={tried && bad.password} />
+      <PasswordInput autoComplete="new-password" label="Password again" value={f.again} onChange={set('again')} error={tried && bad.again} />
+      {key && <PasswordInput autoComplete="off" label="Setup key" description="APP_ACCESS_TOKEN from backend/.env" value={f.setup_key} onChange={set('setup_key')} error={tried && bad.setup_key} />}
       <div aria-hidden className="absolute -left-[9999px]"><label>Leave this empty<input tabIndex={-1} autoComplete="off" value={f.website} onChange={e => set('website')(e.target.value)} /></label></div>
       {enter.error && <Banner status="error" title={enter.error.message} />}
       <Button type="submit" variant="primary" size="lg" className="min-h-11" label="Create account" isLoading={enter.isPending} />

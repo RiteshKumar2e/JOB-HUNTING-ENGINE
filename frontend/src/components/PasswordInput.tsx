@@ -1,0 +1,15 @@
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { InputGroup } from '@astryxdesign/core/InputGroup'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
+
+/** A password field with a button that shows what was typed. It starts hidden every time. */
+export function PasswordInput({ label, description, value, onChange, autoComplete, error }: { label: string; description?: string; value: string; onChange: (v: string) => void; autoComplete: 'current-password' | 'new-password' | 'off'; error?: string | false }) {
+  const [shown, setShown] = useState(false)
+  const action = `${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`
+  return <InputGroup label={label} description={description} status={error ? { type: 'error', message: error } : undefined}>
+    <TextInput label={label} isLabelHidden type={shown ? 'text' : 'password'} autoComplete={autoComplete} hasSpellCheck={false} value={value} onChange={onChange} status={error ? { type: 'error' } : undefined} />
+    <IconButton variant="ghost" label={action} tooltip={action} aria-pressed={shown} icon={shown ? <EyeOff size={18} /> : <Eye size={18} />} onClick={() => setShown(!shown)} />
+  </InputGroup>
+}
