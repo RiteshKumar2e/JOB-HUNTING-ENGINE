@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.db import Database, set_db
 from app.main import app, prepare_database
 from app.schemas import Profile
-from app.services import profile as profiles
+from app.services import phone, profile as profiles
 
 from .hrana import FakeTurso
 
@@ -27,6 +27,7 @@ async def db(monkeypatch, tmp_path):
         for r in await database.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' AND name NOT LIKE 'libsql_%' ORDER BY rowid DESC"):
             await database.execute(f'DROP TABLE "{r["name"]}"')
     set_db(database)
+    phone.forget_cache()
     await prepare_database()
     yield database
     await database.close()

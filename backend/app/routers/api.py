@@ -646,6 +646,28 @@ async def put_automation(body: AutomationPrefs):
     return await get_automation()
 
 
+# ---- phone ----
+
+def _port(request: Request) -> int:
+    return (request.scope.get("server") or ("", 8000))[1] or 8000
+
+
+@router.get("/phone")
+async def phone_status(request: Request):
+    return await phone.status(_port(request))
+
+
+@router.post("/phone", status_code=201)
+async def pair_phone(request: Request):
+    return await phone.pair(_port(request))
+
+
+@router.delete("/phone")
+async def unpair_phone(request: Request):
+    await phone.unpair()
+    return await phone.status(_port(request))
+
+
 @router.get("/settings/database")
 async def database_status():
     """Connection details that are safe to show. The token never leaves the server."""
