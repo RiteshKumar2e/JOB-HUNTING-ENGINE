@@ -32,7 +32,7 @@ function useAnalytics(choice: Choice) {
 export function Consent() {
   const choice = useSyncExternalStore(l => { listeners.add(l); return () => listeners.delete(l) }, read)
   useAnalytics(choice)
-  if (choice) return null
+  if (choice || !GA) return null  // without analytics there are no cookies to ask about
   return <section aria-label="Cookies" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface">
     <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 md:px-8">
       <Text as="p" className="max-w-[90ch]">{GA ? 'One cookie keeps you signed in. May we also count visits to the public pages with Google Analytics?' : 'JobHunt uses one cookie, and only to keep you signed in. There is no tracking.'} <Link href="/privacy">Privacy policy</Link></Text>

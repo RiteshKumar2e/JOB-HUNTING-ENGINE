@@ -1,6 +1,8 @@
+import httpx
 import pytest
 
 from app.config import get_settings
+from app.main import app
 from app.db import Database, DatabaseError, get_setting, set_setting
 from app.services import profile as profiles
 
@@ -48,9 +50,21 @@ async def test_api_access_rules(api, settings):
     assert (await api.get("/api/profile", headers={"Host": "evil.example"})).status_code == 403
     assert (await api.post("/api/stop", headers={"X-JobHunt": ""})).status_code == 403
     settings(app_access_token="s3cret")
-    assert (await api.get("/api/profile")).status_code == 200
-    api.cookies.clear()
     assert (await api.get("/api/profile")).status_code == 401
+    assert (await api.get("/api/session")).status_code == 401
     assert (await api.get("/api/profile", headers={"X-Access-Token": "s3cret"})).status_code == 200
     assert (await api.get("/api/health")).status_code == 200
     assert get_settings().app_access_token == "s3cret"
+
+
+async def test_other_computers_are_refused_without_a_token(db):
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app, client=("192.168.1.9", 5000)), base_url="http://localhost") as c:
+        assert (await c.get("/api/profile")).status_code == 403
+
+
+async def test_https_only_when_asked(api, settings):
+    settings(enforce_https=True)
+    r = await api.get("/api/health")
+    assert r.status_code == 308 and r.headers["location"].startswith("https://")
+    r = await api.get("/api/health", headers={"X-Forwarded-Proto": "https"})
+    assert r.status_code == 200 and r.headers["strict-transport-security"]

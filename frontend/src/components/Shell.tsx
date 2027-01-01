@@ -17,11 +17,10 @@ import { useToast } from '@astryxdesign/core/Toast'
 import { Typeahead, type SearchableItem } from '@astryxdesign/core/Typeahead'
 import { useHotkeys, useMediaQuery } from '@astryxdesign/core/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Bell, Bookmark, Briefcase, CalendarCheck, FileText, LayoutDashboard, LogOut, MessageSquareText, Plug, Search, Settings, SquareTerminal, UserRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bell, Bookmark, Briefcase, CalendarCheck, FileText, LayoutDashboard, MessageSquareText, Plug, Search, Settings, SquareTerminal, UserRound, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth, useSignOut } from '../auth'
 import { Symbol } from '../brand/Logo'
 import type { Dashboard, Job, ProfileOut } from '../types'
 import { CommandDialog } from './CommandDialog'
@@ -128,10 +127,8 @@ function UserMenu() {
   const navigate = useNavigate()
   const small = useMediaQuery('(max-width: 1023px)')
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileOut>('/profile'), staleTime: Infinity })
-  const auth = useAuth()
-  const signOut = useSignOut()
-  const name = profile.data?.profile.personal.name || auth.data?.name || 'Profile'
+  const name = profile.data?.profile.personal.name || 'Profile'
   return <DropdownMenu hasChevron={!small} alignment="end" button={{ label: small ? `${name}, account menu` : sentence(name.split(' ')[0]), isIconOnly: small, variant: 'ghost', icon: <Avatar name={name} size={24} /> }}
-    items={[...[...YOU, MAIN[8]].map(d => ({ label: d.label, icon: d.icon, onClick: () => navigate(d.to) })), { label: 'Sign out', icon: LogOut, onClick: signOut }]} />
+    items={[...[...YOU, MAIN[8]].map(d => ({ label: d.label, icon: d.icon, onClick: () => navigate(d.to) }))]} />
 }
 

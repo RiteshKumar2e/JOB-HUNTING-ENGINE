@@ -8,14 +8,14 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
-import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { api } from './api'
-import { useAuth } from './auth'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { api, ApiError, setAccess } from './api'
 import { Shell } from './components/Shell'
 import { TaskProvider } from './components/tasks'
 import { ErrorNote, Page } from './components/ui'
+import { PasswordInput } from './components/PasswordInput'
 import { usePageMeta } from './site/meta'
 import Dashboard from './pages/Dashboard'
 
@@ -35,18 +35,15 @@ const Tracker = lazy(() => import('./pages/Tracker'))
 
 interface Health { ok: boolean; database: string; message: string }
 
-/** The private dashboard. Explains what's missing before it can open, and sends visitors to sign in. */
+/** The private dashboard. Explains what's missing before it can open. */
 export default function AppArea() {
-  const { pathname, search } = useLocation()
   usePageMeta('JobHunt', 'Your JobHunt dashboard.', true)
   const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<Health>('/health'), refetchInterval: q => (q.state.data?.ok ? false : 8000) })
-  const auth = useAuth()
+  const session = useQuery({ queryKey: ['session'], queryFn: () => api.get('/session'), enabled: !!health.data?.ok })
   if (health.isPending) return <Connecting />
   if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock hasLanguageLabel={false} language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
   if (!health.data!.ok) return <DatabaseHelp health={health.data!} />
-  if (auth.error) return <Gate title="JobHunt can’t check who you are"><ErrorNote error={auth.error} /><HStack><Button label="Try again" isLoading={auth.isFetching} onClick={() => auth.refetch()} /></HStack></Gate>
-  if (!auth.data) return <Connecting />
-  if (!auth.data.signed_in) return <Navigate replace to={`/login?next=${encodeURIComponent(pathname + search)}`} />
+  if (session.error instanceof ApiError && session.error.status === 401) return <Unlock />
   return <TaskProvider><Shell><Suspense fallback={<Spinner aria-label="Loading" />}><Routes>
     <Route index element={<Dashboard />} /><Route path="jobs" element={<Jobs />} /><Route path="jobs/:id" element={<JobDetail />} /><Route path="shortlist" element={<Shortlist />} />
     <Route path="resumes" element={<Resumes />} /><Route path="resumes/:id" element={<Resumes />} />
@@ -69,4 +66,13 @@ function DatabaseHelp({ health }: { health: Health }) {
       <CodeBlock hasLanguageLabel={false} language="bash" code={'TURSO_DATABASE_URL=libsql://your-database.turso.io\nTURSO_AUTH_TOKEN=your-token'} /></>}
     <Text as="p" color="secondary">This page checks again every few seconds.</Text>
   </Gate>
+}
+
+function Unlock() {
+  const client = useQueryClient()
+  const [token, setToken] = useState(''), [wrong, setWrong] = useState(false)
+  return <Gate title="Open JobHunt"><form onSubmit={async e => { e.preventDefault(); setAccess(token); try { await api.get('/session'); client.invalidateQueries() } catch { setWrong(true) } }}><VStack gap={4}>
+    <PasswordInput label="Access token" autoComplete="off" value={token} onChange={v => { setToken(v); setWrong(false) }} error={wrong && 'That token isn’t right. It’s APP_ACCESS_TOKEN in backend/.env.'} />
+    <HStack><Button type="submit" variant="primary" label="Open" isDisabled={!token} /></HStack>
+  </VStack></form></Gate>
 }

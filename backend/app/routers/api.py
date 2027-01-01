@@ -35,6 +35,12 @@ async def health():
     return out
 
 
+@router.get("/session")
+async def session():
+    """Answers only when the guard let the caller through."""
+    return {"ok": True}
+
+
 # ---- dashboard ----
 
 @router.get("/dashboard")

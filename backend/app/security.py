@@ -6,10 +6,9 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from .config import get_settings
 from .errors import AppError
-from .services import auth
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
-PUBLIC_PATHS = {"/api/health", "/api/gmail/callback", "/api/auth/state", "/api/auth/register", "/api/auth/login", "/api/auth/logout"}
+PUBLIC_PATHS = {"/api/health", "/api/gmail/callback"}
 
 
 def encrypt(text: str) -> str:
@@ -35,12 +34,11 @@ def _fernet() -> Fernet:
 
 
 async def guard(request: Request, call_next):
-    """Access control for a single-owner app.
+    """Access control for a single-user app.
 
-    Everything but PUBLIC_PATHS needs the owner's session cookie, or APP_ACCESS_TOKEN in a
-    header for scripts. Without APP_ACCESS_TOKEN only requests addressed to this computer are
-    served, so a stranger can't register first. Writes always need a custom header, which
-    other websites can't send without a CORS preflight that we refuse.
+    Without APP_ACCESS_TOKEN only requests addressed to this computer are served. With it,
+    every call but PUBLIC_PATHS needs it. Writes always need a custom header, which other
+    websites can't send without a CORS preflight that we refuse.
     """
     https = get_settings().enforce_https
     if https and request.headers.get("x-forwarded-proto", request.url.scheme) != "https":
@@ -68,11 +66,6 @@ async def _check(request: Request, call_next) -> Response:
             return deny(403, "LOCAL_ONLY", "Set APP_ACCESS_TOKEN to use the API from another computer")
     if request.method not in ("GET", "HEAD") and request.headers.get("x-jobhunt") != "1":
         return deny(403, "MISSING_HEADER", "X-JobHunt header required")
-    if path not in PUBLIC_PATHS:
-        by_header = bool(token) and hmac.compare_digest(request.headers.get("x-access-token", "").encode(), token.encode())
-        try:
-            if not by_header and not await auth.signed_in(request.cookies.get(auth.COOKIE)):
-                return deny(401, "SIGN_IN", "Sign in to continue")
-        except AppError as exc:
-            return deny(exc.status, exc.code, exc.message)
+    if token and path not in PUBLIC_PATHS and not hmac.compare_digest(request.headers.get("x-access-token", "").encode(), token.encode()):
+        return deny(401, "ACCESS_TOKEN_REQUIRED", "Access token required")
     return await call_next(request)

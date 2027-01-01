@@ -2,9 +2,15 @@ export class ApiError extends Error {
   constructor(message: string, public code: string, public status: number, public data: Record<string, any> = {}) { super(message) }
 }
 
-// Same address as the page: Vite passes /api on to the backend, so the sign-in cookie needs no cross-site rules.
+const KEY = 'jobhunt-access'
+/** Only for an installation that sets APP_ACCESS_TOKEN. Forgotten when the tab closes. */
+export const setAccess = (token: string) => sessionStorage.setItem(KEY, token)
+
+// Same address as the page: Vite passes /api on to the backend.
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { 'X-JobHunt': '1' }
+  const token = sessionStorage.getItem(KEY)
+  if (token) headers['X-Access-Token'] = token
   const form = body instanceof FormData
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   let res: Response

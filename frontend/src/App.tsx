@@ -1,7 +1,6 @@
 import { Spinner } from '@astryxdesign/core/Spinner'
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
-import { Login, Register } from './site/Account'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Landing from './site/Landing'
 
 const AppArea = lazy(() => import('./AppArea'))
@@ -13,7 +12,7 @@ const NotFound = lazy(() => import('./site/Pages').then(m => ({ default: m.NotFo
 /** Public pages, and the private dashboard under /app. */
 export default function App() {
   return <Suspense fallback={<div className="grid min-h-dvh place-items-center"><Spinner aria-label="Loading" /></div>}><Routes>
-    <Route path="/" element={<Landing />} /><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} />
+    <Route path="/" element={<Landing />} /><Route path="/login" element={<Navigate replace to="/app" />} /><Route path="/register" element={<Navigate replace to="/app" />} />
     <Route path="/docs" element={<Docs />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} />
     <Route path="/app/*" element={<AppArea />} />
     <Route path="*" element={<NotFound />} />

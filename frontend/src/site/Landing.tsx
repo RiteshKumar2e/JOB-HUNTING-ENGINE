@@ -48,7 +48,7 @@ export default function Landing() {
       <Heading level={1} textWrap="balance" className="max-w-[15ch] text-[clamp(2.5rem,7vw,5.25rem)] leading-[1.04] tracking-tight">Your next opportunity deserves a better search.</Heading>
       <div className="space-y-7 lg:pb-2">
         <Text as="p" display="block" color="secondary" className="max-w-[46ch] text-xl leading-relaxed">Discover relevant engineering roles, prepare tailored applications and keep every opportunity organized in one place.</Text>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4"><Button variant="primary" size="lg" className="min-h-11 px-6" label="Get started" href="/register" /><Link href="/#product" weight="semibold">Explore the platform</Link></div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4"><Button variant="primary" size="lg" className="min-h-11 px-6" label="Get started" href="/app" /><Link href="/#product" weight="semibold">Explore the platform</Link></div>
       </div>
     </section>
 
@@ -76,6 +76,6 @@ export default function Landing() {
 
     <Section id="questions" tint><div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]"><Title>Questions</Title><div className="divide-y divide-border border-y border-border">{FAQ.map(([q, a]) => <Collapsible key={q} defaultIsOpen={false} trigger={<span className="block py-4 text-lg font-semibold">{q}</span>}><Text as="p" display="block" color="secondary" className="max-w-[62ch] pb-5 leading-relaxed">{a}</Text></Collapsible>)}</div></div></Section>
 
-    <Section><div className="flex flex-wrap items-end justify-between gap-8"><Title>Make your next application count.</Title><Button variant="primary" size="lg" className="min-h-11 px-6" label="Start your job search" href="/register" /></div></Section>
+    <Section><div className="flex flex-wrap items-end justify-between gap-8"><Title>Make your next application count.</Title><Button variant="primary" size="lg" className="min-h-11 px-6" label="Start your job search" href="/app" /></div></Section>
   </Site>
 }
