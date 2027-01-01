@@ -1,0 +1,21 @@
+{
+  "personal": {"name": "Ritesh Kumar", "city": "Jamshedpur"},
+  "education": [{"degree": "B.Tech Computer Science and Engineering", "institution": "Arka Jain University", "location": "Jamshedpur", "grade": "CGPA 8.47", "start": "August 2022", "end": "May 2026"}],
+  "experience": [
+    {"kind": "research", "title": "Research Intern", "company": "Machine Vision & Intelligence Lab, NIT Jamshedpur", "start": "May 2025", "end": "Present"},
+    {"kind": "internship", "title": "Web Development Intern", "company": "TechMantra Global", "start": "May 2024", "end": "July 2024"}
+  ],
+  "leadership": [
+    {"role": "President", "organisation": "Computer Coding Society, AJU", "start": "2025", "end": "2025"},
+    {"role": "General Secretary", "organisation": "Computer Coding Society, AJU", "start": "2026", "end": "Present"},
+    {"role": "Community Lead", "organisation": "GDG AJU"}
+  ],
+  "achievements": [
+    {"title": "Hack Horizon 2.0", "detail": "170+ teams and 750+ participants"},
+    {"title": "IBM Hackathon 2025", "detail": "National Finalist"},
+    {"title": "AutonomousHacks '26", "detail": "Offline finalist"},
+    {"title": "CodeFest AJU", "detail": "2nd position"},
+    {"title": "Naukri Young Turks 2025", "detail": "98.61 percentile, rank 7122, Round 2"}
+  ],
+  "links": {"github": "https://github.com/RiteshKumar2e", "linkedin": "https://linkedin.com/in/riteshkumar-tech", "portfolio": "https://riteshkr.info"}
+}

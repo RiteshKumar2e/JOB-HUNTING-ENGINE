@@ -1,0 +1,457 @@
+[
+{
+"name": "Okta",
+"provider": "greenhouse",
+"slug": "okta"
+},
+{
+"name": "MongoDB",
+"provider": "greenhouse",
+"slug": "mongodb"
+},
+{
+"name": "Zscaler",
+"provider": "greenhouse",
+"slug": "zscaler"
+},
+{
+"name": "Pure Storage",
+"provider": "greenhouse",
+"slug": "purestorage"
+},
+{
+"name": "Databricks",
+"provider": "greenhouse",
+"slug": "databricks"
+},
+{
+"name": "Sigmoid",
+"provider": "greenhouse",
+"slug": "sigmoid"
+},
+{
+"name": "Stripe",
+"provider": "greenhouse",
+"slug": "stripe"
+},
+{
+"name": "Rubrik",
+"provider": "greenhouse",
+"slug": "rubrik"
+},
+{
+"name": "InMobi",
+"provider": "greenhouse",
+"slug": "inmobi"
+},
+{
+"name": "Zenoti",
+"provider": "greenhouse",
+"slug": "zenoti"
+},
+{
+"name": "HighRadius",
+"provider": "greenhouse",
+"slug": "highradius"
+},
+{
+"name": "PubMatic",
+"provider": "greenhouse",
+"slug": "pubmatic"
+},
+{
+"name": "Tide",
+"provider": "greenhouse",
+"slug": "tide"
+},
+{
+"name": "GitLab",
+"provider": "greenhouse",
+"slug": "gitlab"
+},
+{
+"name": "HackerRank",
+"provider": "greenhouse",
+"slug": "hackerrank"
+},
+{
+"name": "Fivetran",
+"provider": "greenhouse",
+"slug": "fivetran"
+},
+{
+"name": "Razorpay",
+"provider": "greenhouse",
+"slug": "razorpaysoftwareprivatelimited"
+},
+{
+"name": "Netskope",
+"provider": "greenhouse",
+"slug": "netskope"
+},
+{
+"name": "Tower Research",
+"provider": "greenhouse",
+"slug": "towerresearchcapital"
+},
+{
+"name": "Toast",
+"provider": "greenhouse",
+"slug": "toast"
+},
+{
+"name": "Glance",
+"provider": "greenhouse",
+"slug": "glance"
+},
+{
+"name": "Twilio",
+"provider": "greenhouse",
+"slug": "twilio"
+},
+{
+"name": "Sumo Logic",
+"provider": "greenhouse",
+"slug": "sumologic"
+},
+{
+"name": "Groww",
+"provider": "greenhouse",
+"slug": "groww"
+},
+{
+"name": "Elastic",
+"provider": "greenhouse",
+"slug": "elastic"
+},
+{
+"name": "Druva",
+"provider": "greenhouse",
+"slug": "druva"
+},
+{
+"name": "Turing",
+"provider": "greenhouse",
+"slug": "turing"
+},
+{
+"name": "Zuora",
+"provider": "greenhouse",
+"slug": "zuora"
+},
+{
+"name": "Harness",
+"provider": "greenhouse",
+"slug": "harnessinc"
+},
+{
+"name": "Flexport",
+"provider": "greenhouse",
+"slug": "flexport"
+},
+{
+"name": "Commvault",
+"provider": "greenhouse",
+"slug": "commvault"
+},
+{
+"name": "Datadog",
+"provider": "greenhouse",
+"slug": "datadog"
+},
+{
+"name": "Samsara",
+"provider": "greenhouse",
+"slug": "samsara"
+},
+{
+"name": "Coinbase",
+"provider": "greenhouse",
+"slug": "coinbase"
+},
+{
+"name": "New Relic",
+"provider": "greenhouse",
+"slug": "newrelic"
+},
+{
+"name": "Roku",
+"provider": "greenhouse",
+"slug": "roku"
+},
+{
+"name": "Mixpanel",
+"provider": "greenhouse",
+"slug": "mixpanel"
+},
+{
+"name": "LaunchDarkly",
+"provider": "greenhouse",
+"slug": "launchdarkly"
+},
+{
+"name": "AppsFlyer",
+"provider": "greenhouse",
+"slug": "appsflyer"
+},
+{
+"name": "Agoda",
+"provider": "greenhouse",
+"slug": "agoda"
+},
+{
+"name": "Observe.AI",
+"provider": "greenhouse",
+"slug": "observeai"
+},
+{
+"name": "Project44",
+"provider": "greenhouse",
+"slug": "project44"
+},
+{
+"name": "FourKites",
+"provider": "greenhouse",
+"slug": "fourkites"
+},
+{
+"name": "Adyen",
+"provider": "greenhouse",
+"slug": "adyen"
+},
+{
+"name": "Figma",
+"provider": "greenhouse",
+"slug": "figma"
+},
+{
+"name": "Airbnb",
+"provider": "greenhouse",
+"slug": "airbnb"
+},
+{
+"name": "Celigo",
+"provider": "greenhouse",
+"slug": "celigo"
+},
+{
+"name": "Bloomreach",
+"provider": "greenhouse",
+"slug": "bloomreach"
+},
+{
+"name": "Paytm",
+"provider": "lever",
+"slug": "paytm"
+},
+{
+"name": "Meesho",
+"provider": "lever",
+"slug": "meesho"
+},
+{
+"name": "HighLevel",
+"provider": "lever",
+"slug": "gohighlevel"
+},
+{
+"name": "Hevo Data",
+"provider": "lever",
+"slug": "hevodata"
+},
+{
+"name": "Dozee",
+"provider": "lever",
+"slug": "dozee"
+},
+{
+"name": "Veeva",
+"provider": "lever",
+"slug": "veeva"
+},
+{
+"name": "Zeta",
+"provider": "lever",
+"slug": "zeta"
+},
+{
+"name": "Nium",
+"provider": "lever",
+"slug": "nium"
+},
+{
+"name": "ION",
+"provider": "lever",
+"slug": "ion"
+},
+{
+"name": "100ms",
+"provider": "lever",
+"slug": "100ms"
+},
+{
+"name": "CRED",
+"provider": "lever",
+"slug": "cred"
+},
+{
+"name": "Fampay",
+"provider": "lever",
+"slug": "fampay"
+},
+{
+"name": "Smart Working",
+"provider": "lever",
+"slug": "smart-working-solutions"
+},
+{
+"name": "Pocket FM",
+"provider": "lever",
+"slug": "pocketfm"
+},
+{
+"name": "Sarvam",
+"provider": "ashby",
+"slug": "sarvam"
+},
+{
+"name": "Lyzr",
+"provider": "ashby",
+"slug": "lyzr"
+},
+{
+"name": "OpenAI",
+"provider": "ashby",
+"slug": "openai"
+},
+{
+"name": "Snowflake",
+"provider": "ashby",
+"slug": "snowflake"
+},
+{
+"name": "SpotDraft",
+"provider": "ashby",
+"slug": "spotdraft"
+},
+{
+"name": "Harvey",
+"provider": "ashby",
+"slug": "harvey"
+},
+{
+"name": "Atlan",
+"provider": "ashby",
+"slug": "atlan"
+},
+{
+"name": "Smallest AI",
+"provider": "ashby",
+"slug": "smallest"
+},
+{
+"name": "ElevenLabs",
+"provider": "ashby",
+"slug": "elevenlabs"
+},
+{
+"name": "Notion",
+"provider": "ashby",
+"slug": "notion"
+},
+{
+"name": "Zapier",
+"provider": "ashby",
+"slug": "zapier"
+},
+{
+"name": "Giga",
+"provider": "ashby",
+"slug": "gigaml"
+},
+{
+"name": "Eurofins",
+"provider": "smartrecruiters",
+"slug": "Eurofins"
+},
+{
+"name": "Nagarro",
+"provider": "smartrecruiters",
+"slug": "Nagarro1"
+},
+{
+"name": "Bosch",
+"provider": "smartrecruiters",
+"slug": "BoschGroup"
+},
+{
+"name": "Swiggy",
+"provider": "smartrecruiters",
+"slug": "Swiggy"
+},
+{
+"name": "NielsenIQ",
+"provider": "smartrecruiters",
+"slug": "NielsenIQ"
+},
+{
+"name": "WNS",
+"provider": "smartrecruiters",
+"slug": "WNSGlobalServices144"
+},
+{
+"name": "Nielsen",
+"provider": "smartrecruiters",
+"slug": "TheNielsenCompany"
+},
+{
+"name": "Sutherland",
+"provider": "smartrecruiters",
+"slug": "Sutherland"
+},
+{
+"name": "Experian",
+"provider": "smartrecruiters",
+"slug": "Experian"
+},
+{
+"name": "Wabtec",
+"provider": "smartrecruiters",
+"slug": "Wabtec"
+},
+{
+"name": "Freshworks",
+"provider": "smartrecruiters",
+"slug": "Freshworks"
+},
+{
+"name": "Endava",
+"provider": "smartrecruiters",
+"slug": "Endava"
+},
+{
+"name": "Continental",
+"provider": "smartrecruiters",
+"slug": "Continental"
+},
+{
+"name": "Grab",
+"provider": "smartrecruiters",
+"slug": "Grab"
+},
+{
+"name": "Western Digital",
+"provider": "smartrecruiters",
+"slug": "WesternDigital"
+},
+{
+"name": "Ubisoft",
+"provider": "smartrecruiters",
+"slug": "Ubisoft2"
+},
+{
+"name": "Entain",
+"provider": "smartrecruiters",
+"slug": "Entain"
+}
+]

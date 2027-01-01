@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+httpx
+pydantic
+pydantic-settings
+email-validator
+python-multipart
+python-docx
+reportlab
+pypdf
+beautifulsoup4
+cryptography
+playwright
+tzdata
+rapidocr-onnxruntime

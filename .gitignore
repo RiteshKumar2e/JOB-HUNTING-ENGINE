@@ -1,0 +1,45 @@
+# Dependencies and virtual environments
+node_modules/
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+credentials.json
+token.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend build
+dist/
+.vite/
+*.tsbuildinfo
+
+# Databases are hosted in Turso, never in the repo
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+
+# Logs, editors, OS
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Graphify (generated, can contain absolute paths)
+graphify-out/
