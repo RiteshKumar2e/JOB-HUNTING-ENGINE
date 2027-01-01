@@ -12,7 +12,7 @@ from .tasks import Progress
 
 
 async def prepared_today() -> int:
-    row = await get_db().one("SELECT COUNT(*) AS n FROM applications WHERE prepared_at >= ?", (tracker.today().isoformat(),))
+    row = await get_db().one("SELECT COUNT(*) AS n FROM applications WHERE prepared_at >= ?", (tracker.day_start(),))
     return row["n"]
 
 
@@ -52,7 +52,7 @@ async def prepare(job_id: int, progress: Progress | None = None, *, over_limit: 
         raise NeedsSetup(f"{job['company']}: paste the job description on its page first.", "DESCRIPTION_MISSING")
     limit = (await load_prefs()).daily_prepare_limit
     existing = await tracker.for_job(job_id)
-    fresh = not (existing and (existing["prepared_at"] or "") >= tracker.today().isoformat())
+    fresh = not (existing and (existing["prepared_at"] or "") >= tracker.day_start())
     if fresh and not over_limit and await prepared_today() >= limit:
         raise AppError(f"That's {limit} applications prepared today, your daily limit. Change it in Settings if you want more.", "DAILY_LIMIT", 409)
     try:

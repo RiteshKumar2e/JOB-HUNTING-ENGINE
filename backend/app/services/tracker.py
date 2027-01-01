@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ..config import get_settings
@@ -25,6 +25,13 @@ SELECT = ("SELECT a.*, j.company, j.title, j.location, j.url, j.apply_url, j.sou
 
 def today() -> date:
     return datetime.now(ZoneInfo(get_settings().timezone)).date()
+
+
+
+def day_start() -> str:
+    """When today began, as the UTC text that stored times can be compared with."""
+    zone = ZoneInfo(get_settings().timezone)
+    return datetime.now(zone).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 def add_working_days(start: date, days: int) -> date:

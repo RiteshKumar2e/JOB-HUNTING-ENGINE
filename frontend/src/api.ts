@@ -33,6 +33,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => json<T>('POST', path, body),
   put: <T>(path: string, body: unknown) => json<T>('PUT', path, body),
   patch: <T>(path: string, body: unknown) => json<T>('PATCH', path, body),
+  delete: <T>(path: string) => json<T>('DELETE', path),
   blob: async (path: string) => (await send('GET', path)).blob(),
   upload: <T>(path: string, file: File) => { const f = new FormData(); f.append('file', file); return json<T>('POST', path, f) },
 }

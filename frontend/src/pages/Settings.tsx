@@ -15,6 +15,7 @@ import { api } from '../api'
 import { day, plural, time } from '../components/format'
 import { Empty, ErrorNote, Fields, Loaded, Page, Panel } from '../components/ui'
 import type { ProfileOut } from '../types'
+import { Phone } from './Phone'
 import { GmailPanel } from './Integrations'
 
 export interface Activity { id: number; at: string; action: string; entity: string; entity_id: string; detail: Record<string, unknown> }
@@ -28,13 +29,13 @@ export function describe(a: Activity) {
   return ACTIONS[a.action] ?? a.action.replace(/[._]/g, ' ')
 }
 
-const TABS = { search: 'Job search', automation: 'Automation', connections: 'Connections', activity: 'Activity' }
+const TABS = { search: 'Job search', automation: 'Automation', connections: 'Connections', phone: 'Phone', activity: 'Activity' }
 export default function Settings() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') ?? 'search'
   return <Page title="Settings">
     <TabList value={tab} onChange={t => setParams({ tab: t }, { replace: true })} hasDivider>{Object.entries(TABS).map(([k, l]) => <Tab key={k} value={k} label={l} />)}</TabList>
-    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'activity' && <Log />}
+    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'phone' && <Phone />}{tab === 'activity' && <Log />}
   </Page>
 }
 

@@ -73,7 +73,7 @@ npm run dev
 
 Open http://localhost:5173 and choose **Get started**. Then:
 
-1. In **Master Profile**, import a resume or fill in the tabs. Target roles and cities are required.
+1. In **Master Profile**, upload a resume or fill in the tabs. Target roles and cities are required.
 2. Read every line and confirm it. Searching and resumes stay off until you do.
 3. In **Discover Jobs**, choose **Find new jobs**. A full search takes about a minute.
 4. **Prepare** a job, answer what it asks you, then fill, review and approve the form.

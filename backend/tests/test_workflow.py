@@ -264,3 +264,17 @@ async def test_database_status_hides_the_token(api, settings):
     settings(turso_database_url="libsql://mine.turso.io", turso_auth_token="very-secret")
     r = await api.get("/api/settings/database")
     assert r.json()["host"] == "mine.turso.io" and r.json()["counts"]["jobs"] == 0 and "very-secret" not in r.text
+
+
+async def test_today_starts_at_local_midnight(monkeypatch, settings):
+    from datetime import datetime as real
+    from app.services import tracker
+
+    class JustAfterMidnight(real):
+        @classmethod
+        def now(cls, tz=None):
+            return real.fromisoformat("2027-01-01T18:45:00+00:00").astimezone(tz)  # 00:15 on 2 January in India
+
+    settings(timezone="Asia/Kolkata")
+    monkeypatch.setattr(tracker, "datetime", JustAfterMidnight)
+    assert tracker.day_start() == "2027-01-01T18:30:00+00:00"

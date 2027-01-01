@@ -7,7 +7,7 @@ from time import perf_counter
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, File, Query, Response, UploadFile
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import Field
 
@@ -16,7 +16,7 @@ from ..db import audit, get_db, get_setting, now_iso, set_setting
 from ..errors import AppError, NotFound
 from ..providers import PROVIDERS, Posting
 from ..schemas import AutomationPrefs, Model, Profile, ScoringPrefs, Url
-from ..services import analytics, answers, applications, commands, discovery, gmail, jobs, manual, profile as profiles, resume_import, resumes, tracker
+from ..services import analytics, answers, applications, commands, discovery, gmail, jobs, manual, phone, profile as profiles, resume_import, resumes, tracker
 from ..services.resume_render import pdf_picture
 from ..services.resume_builder import view_for, track_fit, wanted_skills
 from ..services.tasks import task_out, tasks
@@ -48,7 +48,7 @@ async def dashboard():
     report = await analytics.report()
     top = await get_db().execute(f"SELECT {jobs.LIST_COLUMNS} FROM jobs j LEFT JOIN applications a ON a.job_id=j.id WHERE j.state='OPEN' AND j.score>=60 AND j.flags NOT LIKE '%SCAM RISK%' AND j.flags NOT LIKE '%ALREADY APPLIED%' AND j.flags NOT LIKE '%\"OLD\"%' "
                                  "AND (a.status IS NULL OR a.status IN ('DISCOVERED','SHORTLISTED')) ORDER BY j.score DESC LIMIT 6")
-    day = tracker.today().isoformat()
+    day = tracker.day_start()
     new = await get_db().one("SELECT COUNT(*) AS n FROM jobs WHERE first_seen_at >= ?", (day,))
     profile, confirmed = await profiles.load_profile()
     needs = await get_db().execute("SELECT a.id, a.status, a.job_id, j.company, j.title FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.status IN ('NEEDS YOU','READY FOR REVIEW') ORDER BY a.updated_at DESC LIMIT 8")
