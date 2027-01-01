@@ -16,7 +16,7 @@ import { api, download } from '../api'
 import { DataTable } from '../components/DataTable'
 import { time } from '../components/format'
 import { KeywordTable } from '../components/KeywordTable'
-import { Empty, ErrorNote, ListField, Loaded, Page, Panel, Pick } from '../components/ui'
+import { Empty, ErrorNote, ListField, Loaded, Page, Panel, Pick, RemoveIcon } from '../components/ui'
 import { UnsavedGuard } from '../components/unsaved'
 import type { Content, Resume, ResumeMeta, Section } from '../types'
 
@@ -69,7 +69,7 @@ function Edit({ id, content, onSaved }: { id: number; content: Content; onSaved:
   const [saved, setSaved] = useState(false)
   const save = useMutation({ meta: { done: 'Saved as a new version' }, mutationFn: () => api.put<Resume>(`/resumes/${id}`, c), onSuccess: r => { setSaved(true); setTimeout(() => onSaved(r.id)) } })
   const sec = (i: number, v: Partial<Section>) => setC({ ...c, sections: c.sections.map((s, n) => (n === i ? { ...s, ...v } : s)) })
-  const area = (label: string, value: string, on: (v: string) => void, remove?: () => void) => <HStack gap={2} align="start"><TextArea width="100%" label={label} isLabelHidden rows={2} value={value} onChange={on} />{remove && <Button size="sm" variant="ghost" label="Remove" onClick={remove} />}</HStack>
+  const area = (label: string, value: string, on: (v: string) => void, remove?: () => void) => <HStack gap={2} align="start"><TextArea width="100%" label={label} isLabelHidden rows={2} value={value} onChange={on} />{remove && <RemoveIcon label={`Remove ${label}`} onClick={remove} />}</HStack>
   return <Panel title="Edit this version" action={<Button size="sm" variant="primary" label="Save as a new version" isLoading={save.isPending} onClick={() => save.mutate()} />}>
     <UnsavedGuard active={!saved && JSON.stringify(c) !== JSON.stringify(content)} />
     <Text as="p" color="secondary">Put **two stars** around bold text. New numbers or skills must be in your Master Profile first, or the edit is refused.</Text><ErrorNote error={save.error} />

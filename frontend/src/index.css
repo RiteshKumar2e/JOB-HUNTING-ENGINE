@@ -16,6 +16,8 @@
 @layer base {
   html { color-scheme: light; background: var(--color-background-body); }
   body { -webkit-font-smoothing: antialiased; }
+  /* Boxes grow with their text instead of hiding it. */
+  textarea { field-sizing: content; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { IconButton } from '@astryxdesign/core/IconButton'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -15,6 +16,7 @@ import { Token } from '@astryxdesign/core/Token'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../api'
 import { sentence } from './format'
+import { X } from 'lucide-react'
 
 export type Tone = 'plain' | 'good' | 'warn' | 'bad' | 'brand'
 
@@ -114,3 +116,5 @@ export function ListField({ label, value, onChange, hint, placeholder }: { label
     <TextInput label={label} description={hint} placeholder={placeholder} value={text} onChange={v => { setText(v); onChange(v.split(',').map(s => s.trim()).filter(Boolean)) }} />
   </div>
 }
+
+export const RemoveIcon = ({ label, onClick }: { label: string; onClick: () => void }) => <div className="shrink-0"><IconButton variant="ghost" label={label} tooltip={label} icon={<X size={18} aria-hidden />} onClick={onClick} /></div>

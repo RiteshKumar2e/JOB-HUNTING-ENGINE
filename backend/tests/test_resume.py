@@ -130,3 +130,17 @@ async def test_import_endpoint_saves_nothing(api):
     assert (await api.get("/api/profile")).json()["profile"]["tracks"][0]["name"] == "Starter"
     with pytest.raises(AppError):
         ri.extract_text("x.pdf", b"not a pdf")
+
+
+def test_links_behind_words_reach_their_own_project():
+    from reportlab.pdfgen import canvas
+    out = io.BytesIO()
+    c = canvas.Canvas(out)
+    for y, line in ((800, "Asha Rao"), (785, "asha@example.com | +91 9876543210"), (760, "PROJECTS"), (740, "Alpha | Live | GitHub Jan 2026"), (725, "• Built a small tool that people use every day."), (700, "Beta | Live Feb 2026"), (685, "• Built another tool that people use every week.")):
+        c.drawString(40, y, line)
+    for x, y, url in ((130, 740, "https://github.com/asha/alpha"), (80, 740, "https://alpha.example.com"), (75, 700, "https://beta.example.com")):
+        c.linkURL(url, (x, y, x + 20, y + 10))
+    c.save()
+    alpha, beta = ri.parse(ri.extract_text("r.pdf", out.getvalue()))["profile"]["tracks"][0]["projects"]
+    assert (alpha["name"], alpha["links"]) == ("Alpha", ["https://alpha.example.com", "https://github.com/asha/alpha"])
+    assert (beta["name"], beta["links"]) == ("Beta", ["https://beta.example.com"])

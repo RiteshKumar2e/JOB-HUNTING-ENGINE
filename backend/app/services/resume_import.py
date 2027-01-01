@@ -29,6 +29,29 @@ ROLE = re.compile(r"(?i)^(?:(?:vice |joint )?president|general secretary|secreta
 BULLET = re.compile(r"^\s*(?:[•●▪◦∙‣·*]|-\s|–\s)\s*")
 URL = re.compile(r"(?i)\b(?:https?://)?(?:[\w-]+\.)+(?:com|in|io|info|org|net|dev|me|ai|app|online|co|tech|xyz)(?:\.in)?(?:/[\w./~%\-#?=&]*)?(?![\w@])")
 
+LINK_WORD = re.compile(r"(?i)(?<=\|)\s*(?:live(?: demo)?|demo|github|code|link|website)\b(?![./])")
+HIDDEN = re.compile(r" ?<(https?://[^<>\s]+)>")
+
+
+def _hidden_links(reader: PdfReader, text: str) -> str:
+    """Write the address after words such as “Live” and “GitHub” that only carry it as a link.
+
+    Both are in reading order. If their numbers differ, which is whose isn't certain, so nothing is added."""
+    urls = []
+    for n, page in enumerate(reader.pages):
+        for ref in page.get("/Annots") or []:
+            note = ref.get_object()
+            url, box = str((note.get("/A") or {}).get("/URI") or ""), note.get("/Rect")
+            shown = re.sub(r"^https?://(?:www\.)?", "", url).rstrip("/")
+            if url.startswith(("http://", "https://")) and box and shown not in text:
+                urls.append((n, -round(float(box[1]) / 4), float(box[0]), url))
+    words = list(LINK_WORD.finditer(text))
+    if len(words) != len(urls):
+        return text
+    for word, (*_, url) in reversed(list(zip(words, sorted(urls)))):
+        text = f"{text[:word.end()]} <{url}>{text[word.end():]}"
+    return text
+
 
 def extract_text(filename: str, data: bytes) -> str:
     if len(data) > MAX_BYTES:
@@ -39,7 +62,7 @@ def extract_text(filename: str, data: bytes) -> str:
             reader = PdfReader(io.BytesIO(data))
             if len(reader.pages) > 10:
                 raise AppError("That PDF has more than 10 pages. Upload just the resume.")
-            text = "\n".join(p.extract_text() for p in reader.pages)
+            text = _hidden_links(reader, "\n".join(p.extract_text() for p in reader.pages))
         elif name.endswith(".docx") and data.startswith(b"PK"):
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 if sum(i.file_size for i in z.infolist()) > 50 * 1024 * 1024:
@@ -180,12 +203,14 @@ def parse(text: str, track: str = "Resume") -> dict:
         head, bullets = _bullets(block)
         if not head:
             continue
+        hidden = HIDDEN.findall("\n".join(head))
+        head, bullets = [HIDDEN.sub("", h) for h in head], [HIDDEN.sub("", b) for b in bullets]
         d = SPAN.search(head[0]) or ONE_DATE.search(head[0])
         name = _clean([label.sub("", head[0][: d.start()] if d else head[0])])
         plain = [h for h in head[1:] if not URL.search(h)]
         tech = _clean(re.split(r"[,|]", plain[0])) if plain and plain[0].count(",") >= 2 else []
         unplaced += plain[1 if tech else 0:]
-        found["projects"].append({"name": name[0].split(" | ")[0] if name else "", "date": d[0] if d else "", "tech": tech, "links": _links("\n".join(h for h in head if h not in plain)), "bullets": bullets})
+        found["projects"].append({"name": name[0].split(" | ")[0] if name else "", "date": d[0] if d else "", "tech": tech, "links": list(dict.fromkeys(hidden + _links("\n".join(h for h in head if h not in plain)))), "bullets": bullets})
 
     found["education"] = []
     for line in s.get("education", []):

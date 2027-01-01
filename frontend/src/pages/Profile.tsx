@@ -10,11 +10,11 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextArea } from '@astryxdesign/core/TextArea'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { day } from '../components/format'
-import { ErrorNote, Fields, ListField, Loaded, Note, OptionalNumber, Page, Panel, Pick, YesNo } from '../components/ui'
+import { ErrorNote, Fields, ListField, Loaded, Note, OptionalNumber, Page, Panel, Pick, RemoveIcon, YesNo } from '../components/ui'
 import { useTasks } from '../components/tasks'
 import { UnsavedGuard } from '../components/unsaved'
 import type { Profile, ProfileOut, Track } from '../types'
@@ -88,7 +88,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
       <Rows title="Jobs, internships and research" items={t.experience} blank={{ kind: 'internship', title: '', company: '', location: '', about: '', start: '', end: '', bullets: [] }} onChange={experience => track(ti, { experience })} render={(x, c) => <><Fields>
         <Pick label="Type" value={x.kind} onChange={kind => c({ kind })} options={[['employment', 'Employment'], ['internship', 'Internship'], ['research', 'Research']]} />
         {([['title', 'Title'], ['company', 'Company or lab'], ['location', 'City'], ['about', 'What the company does'], ['start', 'Start'], ['end', 'End']] as const).map(([k, l]) => <TextInput key={k} label={l} value={x[k]} onChange={v => c({ [k]: v })} />)}</Fields><Lines heading="What you did" label="Point" value={x.bullets} onChange={bullets => c({ bullets })} /></>} />
-      <Rows title="Projects" items={t.projects} blank={{ name: '', date: '', tech: [], links: [], bullets: [] }} onChange={projects => track(ti, { projects })} render={(x, c) => <><Fields max={2}><TextInput label="Name" value={x.name} onChange={name => c({ name })} /><TextInput label="Date" value={x.date} onChange={date => c({ date })} /><ListField label="Tools used" value={x.tech} onChange={tech => c({ tech })} /><ListField label="Links" value={x.links} onChange={links => c({ links })} /></Fields><Lines heading="What you did" label="Point" value={x.bullets} onChange={bullets => c({ bullets })} /></>} /></>}
+      <Rows title="Projects" items={t.projects} blank={{ name: '', date: '', tech: [], links: [], bullets: [] }} onChange={projects => track(ti, { projects })} render={(x, c) => <><Fields max={2}><TextInput label="Name" value={x.name} onChange={name => c({ name })} /><TextInput label="Date" value={x.date} onChange={date => c({ date })} /><ListField label="Tools used" value={x.tech} onChange={tech => c({ tech })} /><ProjectLinks value={x.links} onChange={links => c({ links })} /></Fields><Lines heading="What you did" label="Point" value={x.bullets} onChange={bullets => c({ bullets })} /></>} /></>}
 
     {tab === 'shared' && <>
       <Simple title="Education" items={p.education} fields={{ degree: 'Degree', institution: 'Institution', location: 'City', grade: 'Grade', start: 'Start', end: 'End' }} onChange={v => set('education', v)} />
@@ -110,7 +110,22 @@ function Simple<T extends object>({ title, items, fields, onChange }: { title: s
   const keys = Object.keys(fields) as (keyof T & string)[]
   return <Rows title={title} items={items} blank={Object.fromEntries(keys.map(k => [k, ''])) as T} onChange={onChange} render={(x, c) => <Fields>{keys.map(k => <TextInput key={k} label={fields[k]} value={String(x[k])} onChange={v => c({ [k]: v } as Partial<T>)} />)}</Fields>} />
 }
-const Lines = ({ heading, value, onChange, label }: { heading?: string; value: string[]; onChange: (v: string[]) => void; label: string }) => <VStack gap={2}>{heading && <Text weight="medium">{heading}</Text>}{value.map((b, i) => <HStack key={i} gap={2} align="start"><TextArea width="100%" isLabelHidden label={`${label} ${i + 1}`} rows={2} value={b} onChange={v => onChange(value.map((x, n) => (n === i ? v : x)))} /><Button size="sm" variant="ghost" label="Remove" onClick={() => onChange(value.filter((_, n) => n !== i))} /></HStack>)}<HStack><Button size="sm" label={`Add a ${label.toLowerCase()}`} onClick={() => onChange([...value, ''])} /></HStack></VStack>
+const Lines = ({ heading, value, onChange, label }: { heading?: string; value: string[]; onChange: (v: string[]) => void; label: string }) => <VStack gap={2}>{heading && <Text weight="medium">{heading}</Text>}{value.map((b, i) => <HStack key={i} gap={2} align="start"><TextArea width="100%" isLabelHidden label={`${label} ${i + 1}`} rows={2} value={b} onChange={v => onChange(value.map((x, n) => (n === i ? v : x)))} /><RemoveIcon label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(value.filter((_, n) => n !== i))} /></HStack>)}<HStack><Button size="sm" label={`Add a ${label.toLowerCase()}`} onClick={() => onChange([...value, ''])} /></HStack></VStack>
+
+const isGithub = (url: string) => /^(https?:\/\/)?(www\.)?github\.com(\/|$)/i.test(url)
+/** The profile keeps one list of links per project; here each kind has its own box. */
+function ProjectLinks({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const split = (v: string[]) => { const github = v.find(isGithub) ?? '', live = v.find(u => !isGithub(u)) ?? ''; return { github, live, more: v.filter(u => u !== github && u !== live) } }
+  const [x, setX] = useState(() => split(value))
+  const sent = useRef(value)
+  useEffect(() => { if (sent.current !== value) { sent.current = value; setX(split(value)) } }, [value])
+  const put = (v: Partial<typeof x>) => { const next = { ...x, ...v }; setX(next); sent.current = [next.live, next.github, ...next.more].map(u => u.trim()).filter(Boolean); onChange(sent.current) }
+  return <>
+    <TextInput type="url" label="GitHub link" placeholder="https://github.com/you/project" value={x.github} onChange={github => put({ github })} status={x.github && !isGithub(x.github) ? { type: 'error', message: 'This should be a github.com address' } : undefined} />
+    <TextInput type="url" label="Live link" placeholder="https://" value={x.live} onChange={live => put({ live })} status={isGithub(x.live) ? { type: 'error', message: 'Put this one under GitHub link' } : undefined} />
+    {x.more.length > 0 && <ListField label="Other links" value={x.more} onChange={more => put({ more })} />}
+  </>
+}
 
 function Import({ tracks, dirty, onClose, onDone }: { tracks: string[]; dirty: boolean; onClose: () => void; onDone: (p: Profile, warnings: string[], name: string) => void }) {
   const [name, setName] = useState(''), [understood, setUnderstood] = useState(false)
