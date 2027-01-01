@@ -26,6 +26,7 @@ Browser ── http://localhost:5173 ── Vite (web app, passes /api on)
 | `frontend/src/pages` | The dashboard, under `/app` |
 | `frontend/src/theme` | Colours, type and spacing for the Astryx design system |
 | `frontend/public/brand` | Logo files |
+| `mobile app` | Android app, in Kotlin and Jetpack Compose |
 
 ## What you need
 
@@ -141,6 +142,25 @@ npm run build
 `tests/test_browser.py` fills a local test page in real Chrome. The other tests use a stand-in for Turso. To run them against a real libSQL server instead, set `LIBSQL_TEST_URL`. **They delete every table there, so never point it at your own database.** Use one server at a time, without `-n`.
 
 After editing `frontend/src/theme/jobhunt.ts`, run `npm run theme`. `npm run doctor` checks the Astryx setup.
+
+## Android app
+
+The app shows the same jobs, resumes and tracker on your phone. It talks to the backend on your computer, so both must be on the same network.
+
+1. Start the backend so your phone can reach it: `.venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`. If Windows asks, allow private networks only.
+2. Install the APK from this repository's Releases page.
+3. In JobHunt on the computer, open **Settings**, then **Phone**, and choose **Connect a phone**. Scan the code with the app.
+
+Forms are still filled and submitted on the computer. The connection uses plain http on your own network, so use one you trust.
+
+To build it yourself you need JDK 17 or later and the Android SDK:
+
+```powershell
+cd "mobile app"
+.\gradlew testDebugUnitTest assembleDebug
+```
+
+`assembleRelease` signs the APK when `mobile app/keystore.properties` has `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Keep that file and the key safe and out of git. Updates only install over an app signed with the same key.
 
 ## Troubleshooting
 
