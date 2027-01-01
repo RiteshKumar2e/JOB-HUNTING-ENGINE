@@ -9,7 +9,10 @@ export function PasswordInput({ label, description, value, onChange, autoComplet
   const [shown, setShown] = useState(false)
   const action = `${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`
   return <InputGroup label={label} description={description} status={error ? { type: 'error', message: error } : undefined}>
-    <TextInput label={label} isLabelHidden type={shown ? 'text' : 'password'} autoComplete={autoComplete} hasSpellCheck={false} value={value} onChange={onChange} status={error ? { type: 'error' } : undefined} />
-    <IconButton variant="secondary" label={action} tooltip={action} aria-pressed={shown} icon={shown ? <EyeOff size={18} /> : <Eye size={18} />} onClick={() => setShown(!shown)} />
+    {/* The button sits inside the box. Edge draws an eye of its own, which is turned off. */}
+    <div className="relative min-w-0 flex-1 [&_.astryx-text-input]:rounded-element [&_input]:pr-9 [&_input::-ms-reveal]:hidden">
+      <TextInput width="100%" label={label} isLabelHidden type={shown ? 'text' : 'password'} autoComplete={autoComplete} hasSpellCheck={false} value={value} onChange={onChange} status={error ? { type: 'error' } : undefined} statusVariant="detached" />
+      <span className="absolute inset-y-0 right-1 z-10 flex items-center"><IconButton size="sm" variant="ghost" label={action} tooltip={action} aria-pressed={shown} icon={shown ? <EyeOff size={18} /> : <Eye size={18} />} onClick={() => setShown(!shown)} /></span>
+    </div>
   </InputGroup>
 }
