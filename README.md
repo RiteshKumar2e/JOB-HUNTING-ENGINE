@@ -2,7 +2,7 @@
 
 A personal job search workspace for engineers. It reads employers' public job boards, scores each job against your profile, prepares a one-page resume and answers for it, fills the application form, and stops. Nothing is submitted until you approve that form.
 
-It runs on your own computer with your own Turso database. Each installation has one account.
+It runs on your own computer with your own Turso database. There is no sign-in: it answers only to the computer it runs on.
 
 ## How it works
 
@@ -17,12 +17,12 @@ Browser ── http://localhost:5173 ── Vite (web app, passes /api on)
 
 | Folder | What's in it |
 |---|---|
-| `backend/app/routers` | HTTP endpoints: `auth.py` for the account, `api.py` for everything else |
+| `backend/app/routers` | HTTP endpoints: all in `api.py` |
 | `backend/app/services` | Discovery, scoring, resumes, answers, form filling, Gmail, tracking |
 | `backend/app/providers` | Greenhouse, Lever, Ashby and SmartRecruiters |
 | `backend/app/migrations` | Database tables. New files are applied when the backend starts |
 | `backend/private` | Your own resumes. Ignored by git |
-| `frontend/src/site` | Public pages: landing, sign in, register, docs, privacy, terms, 404 |
+| `frontend/src/site` | Public pages: landing, docs, privacy, terms, 404 |
 | `frontend/src/pages` | The dashboard, under `/app` |
 | `frontend/src/theme` | Colours, type and spacing for the Astryx design system |
 | `frontend/public/brand` | Logo files |
@@ -71,14 +71,12 @@ cd frontend
 npm run dev
 ```
 
-Open http://localhost:5173 and create your account. Then:
+Open http://localhost:5173 and choose **Get started**. Then:
 
 1. In **Master Profile**, import a resume or fill in the tabs. Target roles and cities are required.
 2. Read every line and confirm it. Searching and resumes stay off until you do.
 3. In **Discover Jobs**, choose **Find new jobs**. A full search takes about a minute.
 4. **Prepare** a job, answer what it asks you, then fill, review and approve the form.
-
-Forgot your password? Run `.venv\Scripts\python -m app.reset_password` in `backend`.
 
 ## Settings
 
@@ -89,8 +87,8 @@ Forgot your password? Run `.venv\Scripts\python -m app.reset_password` in `backe
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Yes | The database |
 | `TOKEN_ENCRYPTION_KEY` | For Gmail | Encrypts Gmail tokens. `.env.example` has the command that makes one |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | For Gmail | The Google OAuth client |
-| `APP_ACCESS_TOKEN` | Outside this computer | Setup key for creating the account. Scripts can send it as `X-Access-Token` |
-| `ENFORCE_HTTPS` | On a server | Sends http to https and marks the sign-in cookie secure |
+| `APP_ACCESS_TOKEN` | Outside this computer | The dashboard asks for it before it opens |
+| `ENFORCE_HTTPS` | On a server | Sends http to https |
 | `FRONTEND_ORIGIN` | No | Address of the web app. Default `http://localhost:5173` |
 | `BROWSER_CHANNEL`, `BROWSER_HEADLESS`, `TIMEZONE` | No | Form filling and dates |
 
@@ -153,13 +151,11 @@ After editing `frontend/src/theme/jobhunt.ts`, run `npm run theme`. `npm run doc
 | "Found another Vite dev process" | Another copy is running. Close it first |
 | A new page or setting is missing | Restart the backend so that it loads the new code and tables |
 | Turso rejected the auth token | Make a new token and restart the backend |
-| Too many wrong tries | Wait a minute, then sign in again |
 | A form stops at a sign-in or CAPTCHA | Finish it in the Chrome window, then choose **Fill** again |
 
 ## Security
 
-- The password is stored as a scrypt hash, and sessions as hashes. The cookie can't be read by scripts.
-- Without `APP_ACCESS_TOKEN`, the API answers only requests from this computer.
+- Without `APP_ACCESS_TOKEN`, the API answers only requests from this computer. Anyone who can use this computer can open the dashboard.
 - Job posts, emails and web pages are treated as plain data. Instructions inside them are never followed.
 - JobHunt never ticks consent boxes, answers legal declarations, solves CAPTCHAs, or enters passwords and one-time codes.
 - An application is called submitted only when the site confirms it. An unclear result is never retried.

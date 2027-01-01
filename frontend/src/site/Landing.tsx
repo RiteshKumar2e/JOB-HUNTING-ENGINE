@@ -72,7 +72,6 @@ export default function Landing() {
     <Section tint><div className="grid gap-12 lg:grid-cols-[1fr_1.6fr]"><div className="space-y-4"><Title>Private, and under your control</Title><Lead>Your data stays in your own database. <Link href="/privacy">Read the privacy policy</Link></Lead></div>
       <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">{CONTROL.map(([t, d]) => <div key={t} className="space-y-1.5"><dt className="text-lg font-semibold">{t}</dt><dd className="text-secondary">{d}</dd></div>)}</dl></div></Section>
 
-    <Section id="pricing"><div className="grid items-start gap-8 lg:grid-cols-[1fr_1.6fr]"><Title>Pricing</Title><div className="space-y-4"><Text as="p" display="block" className="font-heading text-2xl">There are no paid plans.</Text><Lead>You run JobHunt on your own computer, so there’s nothing to subscribe to. It needs a Turso database in your name, and Gmail is optional. Any cost there is set by those services.</Lead><Link href="/docs" weight="semibold">See what you need to set it up</Link></div></div></Section>
 
     <Section id="questions" tint><div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]"><Title>Questions</Title><div className="divide-y divide-border border-y border-border">{FAQ.map(([q, a]) => <Collapsible key={q} defaultIsOpen={false} trigger={<span className="block py-4 text-lg font-semibold">{q}</span>}><Text as="p" display="block" color="secondary" className="max-w-[62ch] pb-5 leading-relaxed">{a}</Text></Collapsible>)}</div></div></Section>
 

@@ -43,7 +43,7 @@ export default function AppArea() {
   if (health.isPending) return <Connecting />
   if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock hasLanguageLabel={false} language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
   if (!health.data!.ok) return <DatabaseHelp health={health.data!} />
-  if (session.error instanceof ApiError && session.error.status === 401) return <Unlock />
+  if (session.error instanceof ApiError && session.error.code === 'ACCESS_TOKEN_REQUIRED') return <Unlock />
   return <TaskProvider><Shell><Suspense fallback={<Spinner aria-label="Loading" />}><Routes>
     <Route index element={<Dashboard />} /><Route path="jobs" element={<Jobs />} /><Route path="jobs/:id" element={<JobDetail />} /><Route path="shortlist" element={<Shortlist />} />
     <Route path="resumes" element={<Resumes />} /><Route path="resumes/:id" element={<Resumes />} />

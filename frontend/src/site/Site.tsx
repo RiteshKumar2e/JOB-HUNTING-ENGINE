@@ -10,7 +10,7 @@ import { Consent, hasAnalytics, reopenConsent } from './consent'
 
 export const REPO = 'https://github.com/RiteshKumar2e/JOB-HUNTING-ENGINE'
 export const WIDTH = 'mx-auto w-full max-w-[1200px] px-5 md:px-8'
-const NAV = [['Product', '/#product'], ['Features', '/#features'], ['How it works', '/#how'], ['Pricing', '/#pricing']] as const
+const NAV = [['Product', '/#product'], ['Features', '/#features'], ['How it works', '/#how']] as const
 
 /** Header and footer around every public page. Also takes you to the section a link names. */
 export function Site({ children }: { children: ReactNode }) {
@@ -56,7 +56,7 @@ function Header() {
 }
 
 const FOOT = [
-  ['Product', [['Product preview', '/#product'], ['Features', '/#features'], ['How it works', '/#how'], ['Pricing', '/#pricing'], ['Questions', '/#questions']]],
+  ['Product', [['Product preview', '/#product'], ['Features', '/#features'], ['How it works', '/#how'], ['Questions', '/#questions']]],
   ['Help', [['Documentation', '/docs'], ['Source on GitHub', REPO]]],
   ['Legal', [['Privacy policy', '/privacy'], ['Terms', '/terms']]],
 ] as const
