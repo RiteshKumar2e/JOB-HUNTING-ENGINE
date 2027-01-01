@@ -8,6 +8,7 @@ import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -16,6 +17,7 @@ import { day, plural, time } from '../components/format'
 import { Empty, ErrorNote, Fields, Loaded, Page, Panel } from '../components/ui'
 import type { ProfileOut } from '../types'
 import { GmailPanel } from './Integrations'
+import { useAuth, useSignOut } from '../auth'
 
 export interface Activity { id: number; at: string; action: string; entity: string; entity_id: string; detail: Record<string, unknown> }
 const ACTIONS: Record<string, string> = {
@@ -28,19 +30,19 @@ export function describe(a: Activity) {
   return ACTIONS[a.action] ?? a.action.replace(/[._]/g, ' ')
 }
 
-const TABS = { search: 'Job search', automation: 'Automation', connections: 'Connections', activity: 'Activity' }
+const TABS = { search: 'Job search', automation: 'Automation', connections: 'Connections', account: 'Account', activity: 'Activity' }
 export default function Settings() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') ?? 'search'
   return <Page title="Settings">
     <TabList value={tab} onChange={t => setParams({ tab: t }, { replace: true })} hasDivider>{Object.entries(TABS).map(([k, l]) => <Tab key={k} value={k} label={l} />)}</TabList>
-    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'activity' && <Log />}
+    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'account' && <Account />}{tab === 'activity' && <Log />}
   </Page>
 }
 
 function Preferences() {
   const q = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileOut>('/profile'), staleTime: Infinity })
-  return <Panel title="What you’re looking for" action={<Button size="sm" label="Edit in Master Profile" href="/profile?tab=jobs" />}><Loaded query={q}>{({ profile: p, confirmed_at }) => <MetadataList>
+  return <Panel title="What you’re looking for" action={<Button size="sm" label="Edit in Master Profile" href="/app/profile?tab=jobs" />}><Loaded query={q}>{({ profile: p, confirmed_at }) => <MetadataList>
     <MetadataListItem label="Target roles">{p.preferences.target_roles.join(', ') || 'Not set'}</MetadataListItem><MetadataListItem label="Cities">{p.preferences.cities.join(', ') || 'Not set'}</MetadataListItem><MetadataListItem label="Work modes">{p.preferences.work_modes.join(', ') || 'Any'}</MetadataListItem>
     <MetadataListItem label="Skipped companies">{p.preferences.skip_companies.join(', ') || 'None'}</MetadataListItem><MetadataListItem label="Profile confirmed">{confirmed_at ? day(confirmed_at) : 'Not yet'}</MetadataListItem>
   </MetadataList>}</Loaded></Panel>
@@ -92,6 +94,16 @@ function Database() {
 
 function Log() {
   const q = useQuery({ queryKey: ['audit', 100], queryFn: () => api.get<Activity[]>('/audit?limit=100') })
-  const where: Record<string, string> = { application: '/tracker/', resume: '/resumes/', job: '/jobs/' }
+  const where: Record<string, string> = { application: '/app/tracker/', resume: '/app/resumes/', job: '/app/jobs/' }
   return <Panel title="Activity" flush><Loaded query={q}>{l => l.length ? <List hasDividers density="compact">{l.map(a => <ListItem key={a.id} label={where[a.entity] && a.entity_id ? <Link href={where[a.entity] + a.entity_id}>{describe(a)}</Link> : describe(a)} endContent={<Text type="supporting" color="secondary">{time(a.at)}</Text>} />)}</List> : <Empty title="Nothing has happened yet" />}</Loaded></Panel>
+}
+
+function Account() {
+  const auth = useAuth(), signOut = useSignOut()
+  const [f, setF] = useState({ current: '', new: '', again: '' }), [tried, setTried] = useState(false)
+  const save = useMutation({ meta: { done: 'Password changed. Other devices are signed out' }, mutationFn: () => api.post('/auth/password', { current: f.current, new: f.new }), onSuccess: () => { setF({ current: '', new: '', again: '' }); setTried(false) } })
+  const bad = { current: !f.current && 'Enter your current password', new: f.new.length < 10 && 'Use 10 characters or more', again: f.again !== f.new && 'The passwords don’t match' }
+  const field = (k: keyof typeof f, label: string, autoComplete: 'current-password' | 'new-password') => <TextInput type="password" label={label} autoComplete={autoComplete} value={f[k]} onChange={v => setF({ ...f, [k]: v })} status={tried && bad[k] ? { type: 'error', message: bad[k] } : undefined} />
+  return <><Panel title="Signed in as" action={<Button size="sm" label="Sign out" onClick={signOut} />}><MetadataList><MetadataListItem label="Name">{auth.data?.name}</MetadataListItem><MetadataListItem label="Email">{auth.data?.email}</MetadataListItem></MetadataList></Panel>
+    <Panel title="Change password"><form noValidate onSubmit={e => { e.preventDefault(); setTried(true); if (!Object.values(bad).some(Boolean)) save.mutate() }}><VStack gap={4}><Fields>{field('current', 'Current password', 'current-password')}{field('new', 'New password', 'new-password')}{field('again', 'New password again', 'new-password')}</Fields><ErrorNote error={save.error} /><HStack><Button type="submit" variant="primary" label="Change password" isLoading={save.isPending} /></HStack></VStack></form></Panel></>
 }

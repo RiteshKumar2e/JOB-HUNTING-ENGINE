@@ -40,7 +40,7 @@ function One({ id }: { id: string }) {
       <HStack><Status status={a.status} /></HStack><ErrorNote error={q.error || submit.error || fill.error || resolve.error || mark.error} />
       {a.applied_at && <Note tone="good" title={`Submitted on ${day(a.applied_at)}`}>{a.submitted_via === 'engine' ? `The site said: “${a.confirmation}”` : 'Recorded by you.'} Follow up on {day(a.follow_up_at)}.</Note>}
       {unclear && <Panel title="Did it go through?"><Text as="p">Submit was clicked once, but the site didn’t show a clear confirmation. Check the form window and your email. It won’t be clicked again.</Text><HStack gap={2} wrap="wrap"><Button variant="primary" label="Yes, it was submitted" isDisabled={resolve.isPending} onClick={() => resolve.mutate(true)} /><Button label="No, it wasn’t" isDisabled={resolve.isPending} onClick={() => resolve.mutate(false)} /></HStack></Panel>}
-      {!r && !a.applied_at && <Panel flush><Empty title="This form hasn’t been filled yet" action={<Button label="Go to preparation" href={`/prepare/${id}`} />}>Its answers may have changed since the last time.</Empty></Panel>}
+      {!r && !a.applied_at && <Panel flush><Empty title="This form hasn’t been filled yet" action={<Button label="Go to preparation" href={`/app/prepare/${id}`} />}>Its answers may have changed since the last time.</Empty></Panel>}
       {r && <>
         {waiting && !a.window_open && <Note title="The form window has closed" action={<Button size="sm" label="Fill again" isDisabled={!!running} isLoading={fill.isPending} onClick={() => fill.mutate()} />}>This is the last reading. Fill the form again to submit it.</Note>}
         {r.notes?.map(n => <Note key={n} title={n} />)}{r.captcha && waiting && <Note title="The form has a CAPTCHA">Solve it in the form window before submitting.</Note>}
@@ -53,7 +53,7 @@ function One({ id }: { id: string }) {
             ]} phone={x => ({ label: <Text color="secondary">{x.label}{x.required && ' (required)'}</Text>, description: <VStack gap={1}><Filled row={x} />{x.problem && <Check row={x} />}</VStack> })} />
           </Panel>
           <VStack gap={5}>
-            <Panel title="Attached resume"><MetadataList><MetadataListItem label="File">{a.resume_filename ? `${a.resume_filename}.pdf` : 'None'}</MetadataListItem><MetadataListItem label="Version">{a.resume_version ?? 'None'}</MetadataListItem></MetadataList><HStack gap={4}>{a.resume_id && <Link href={`/resumes/${a.resume_id}`}>Read the resume</Link>}<Link href={r.url} isExternalLink>Form address</Link></HStack></Panel>
+            <Panel title="Attached resume"><MetadataList><MetadataListItem label="File">{a.resume_filename ? `${a.resume_filename}.pdf` : 'None'}</MetadataListItem><MetadataListItem label="Version">{a.resume_version ?? 'None'}</MetadataListItem></MetadataList><HStack gap={4}>{a.resume_id && <Link href={`/app/resumes/${a.resume_id}`}>Read the resume</Link>}<Link href={r.url} isExternalLink>Form address</Link></HStack></Panel>
             {waiting && <Panel title="Your decision">
               <Text as="p">Check your CTC, notice period and open answers. Tick consent boxes and answer personal questions in the form window, then refresh this page.</Text>
               {!!a.blocking?.length && <Note title="Still empty and required">{a.blocking.join(', ')}</Note>}

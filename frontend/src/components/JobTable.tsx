@@ -32,28 +32,35 @@ export function JobTable({ jobs, empty, numbered, label }: { jobs: Job[]; empty:
   const { prepare, busy, error } = usePrepare()
   const shortlist = useShortlist()
   if (!jobs.length) return <>{empty}</>
-  const tags = (j: Job) => (isStarted(j) || j.flags.length > 0) && <HStack gap={1} wrap="wrap" align="center">{isStarted(j) && <Status status={j.application_status!} />}{j.flags.map(f => <Flag key={f} flag={f} />)}</HStack>
-  const place = (j: Job) => [city(j.location), j.work_mode && sentence(j.work_mode)].filter(Boolean).join(', ')
-  const actions = (j: Job) => isStarted(j) ? <Button size="sm" label="Open" href={applicationPath(j.application_id!, j.application_status)} /> : <HStack gap={1} align="center">
-    <Button size="sm" label="Prepare" isDisabled={busy || j.flags.includes('SCAM RISK') || j.flags.includes('NEEDS YOU')} onClick={() => prepare([j.id])} />
-    <IconButton size="sm" variant="ghost" label={`${j.shortlisted ? 'Remove from shortlist' : 'Shortlist'}: ${j.title}`} tooltip={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={shortlist.isPending} icon={<Icon icon={j.shortlisted ? BookmarkCheck : Bookmark} size="sm" color={j.shortlisted ? 'accent' : 'secondary'} />} onClick={() => shortlist.mutate(j)} />
-  </HStack>
-  const columns: Column<Job>[] = [
-    ...(numbered ? [{ key: 'number', header: 'No.', width: 60, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
-    { key: 'score', header: 'Match', width: 84, cell: j => <Score bar value={j.score} /> },
-    { key: 'role', header: 'Role', width: { grow: 3, min: 200 }, cell: j => <VStack gap={1}><Link href={`/jobs/${j.id}`} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
-    { key: 'place', header: 'Location', width: { grow: 1.5, min: 112 }, cell: j => <Text maxLines={3}>{place(j)}</Text> },
-    { key: 'posted', header: 'Posted', width: 112, cell: j => ago(j.posted_at) },
-    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 130 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
-    { key: 'gap', header: 'Missing', width: { grow: 1, min: 110 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
-    { key: 'actions', header: 'Actions', width: 136, cell: actions },
-  ]
   return <>
     {(error || shortlist.error) && <div className="p-4"><ErrorNote error={error || shortlist.error} /></div>}
-    <DataTable label={label} rows={jobs} rowKey={j => j.id} columns={columns} phone={j => ({
-      start: <Score value={j.score} />,
-      label: <Link href={`/jobs/${j.id}`} weight="semibold">{numbered && `${j.number}. `}{j.title}</Link>,
-      description: <VStack gap={2}><Text color="secondary">{j.company}, {place(j)}. {ago(j.posted_at)}</Text>{j.breakdown.gap && <Text color="secondary">Missing: {j.breakdown.gap}</Text>}{tags(j)}{actions(j)}</VStack>,
-    })} />
+    <JobList jobs={jobs} numbered={numbered} label={label} busy={busy} saving={shortlist.isPending} onPrepare={j => prepare([j.id])} onShortlist={j => shortlist.mutate(j)} />
   </>
+}
+
+/** The list itself, without any requests, so the public page can show it with demo jobs. */
+export function JobList({ jobs, numbered, label, busy, saving, stacked, onPrepare, onShortlist, onOpen }: {
+  jobs: Job[]; numbered?: boolean; label: string; busy?: boolean; saving?: boolean; stacked?: boolean; onPrepare: (j: Job) => void; onShortlist: (j: Job) => void; /** replaces the link to the job's page */ onOpen?: (j: Job) => void
+}) {
+  const open = (j: Job) => onOpen ? { onClick: () => onOpen(j) } : { href: `/app/jobs/${j.id}` }
+  const tags = (j: Job) => (isStarted(j) || j.flags.length > 0) && <HStack gap={1} wrap="wrap" align="center">{isStarted(j) && <Status status={j.application_status!} />}{j.flags.map(f => <Flag key={f} flag={f} />)}</HStack>
+  const place = (j: Job) => [city(j.location), j.work_mode && !j.location.toLowerCase().includes(j.work_mode) && sentence(j.work_mode)].filter(Boolean).join(', ')
+  const actions = (j: Job) => isStarted(j) ? <Button size="sm" label="Open" href={applicationPath(j.application_id!, j.application_status)} /> : <HStack gap={1} align="center">
+    <Button size="sm" label="Prepare" isDisabled={busy || j.flags.includes('SCAM RISK') || j.flags.includes('NEEDS YOU')} onClick={() => onPrepare(j)} />
+    <IconButton size="sm" variant="ghost" label={`${j.shortlisted ? 'Remove from shortlist' : 'Shortlist'}: ${j.title}`} tooltip={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={saving} icon={<Icon icon={j.shortlisted ? BookmarkCheck : Bookmark} size="sm" color={j.shortlisted ? 'accent' : 'secondary'} />} onClick={() => onShortlist(j)} />
+  </HStack>
+  const columns: Column<Job>[] = [
+    ...(numbered ? [{ key: 'number', header: 'No.', width: 44, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
+    { key: 'score', header: 'Match', width: 64, cell: j => <Score bar value={j.score} /> },
+    { key: 'role', header: 'Role', width: { grow: 3, min: 190 }, cell: j => <VStack gap={1}><Link {...open(j)} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
+    { key: 'place', header: 'Location', width: { grow: 1.5, min: 140 }, cell: j => <VStack gap={1}><Text maxLines={3}>{place(j)}</Text><Text color="secondary">{j.posted_at ? `Posted ${ago(j.posted_at).replace(/^[TY]/, c => c.toLowerCase())}` : 'Date not known'}</Text></VStack> },
+    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 120 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
+    { key: 'gap', header: 'Missing', width: { grow: 1, min: 100 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
+    { key: 'actions', header: 'Actions', width: 120, cell: actions },
+  ]
+  return <DataTable label={label} stacked={stacked} rows={jobs} rowKey={j => j.id} columns={columns} phone={j => ({
+      start: <Score value={j.score} />,
+      label: <Link {...open(j)} weight="semibold">{numbered && `${j.number}. `}{j.title}</Link>,
+      description: <VStack gap={2}><Text color="secondary">{j.company}, {place(j)}. {ago(j.posted_at)}</Text>{j.breakdown.gap && <Text color="secondary">Missing: {j.breakdown.gap}</Text>}{tags(j)}{actions(j)}</VStack>,
+  })} />
 }

@@ -39,13 +39,13 @@ function All() {
     return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x < y ? -1 : 1) * (direction === 'ascending' ? 1 : -1)
   }
   return <Page title="Tracker" lead={o.data && `${plural(o.data.applied_this_week.length, 'application')} this week, ${plural(due.length, 'follow-up')} due, ${o.data.replies_waiting.length} waiting for a reply, ${plural(o.data.interviews.length, 'interview')}.`}>
-    {due.length > 0 && <Panel title="Follow up today" flush><List hasDividers>{due.map(b => <ListItem key={b.id} label={b.title} description={`${b.company}, applied ${day(b.applied_at)}`} endContent={<Button size="sm" label="Write the follow-up" href={`/tracker/${b.id}`} />} />)}</List></Panel>}
+    {due.length > 0 && <Panel title="Follow up today" flush><List hasDividers>{due.map(b => <ListItem key={b.id} label={b.title} description={`${b.company}, applied ${day(b.applied_at)}`} endContent={<Button size="sm" label="Write the follow-up" href={`/app/tracker/${b.id}`} />} />)}</List></Panel>}
     <Panel flush>
       <HStack gap={3} wrap="wrap" align="end" className="border-b border-border p-4"><TextInput label="Search applications" isLabelHidden startIcon="search" hasClear width={280} placeholder="Role, company or recruiter" value={text} onChange={setText} /><Pick label="Status" hideLabel width={200} value={status} onChange={setStatus} options={[['', 'Any status'], ...STATUSES.map(s => [s, sentence(s)] as const)]} /></HStack>
       <Loaded query={q}>{all => {
         const rows = all.filter(a => (!status || a.status === status) && `${a.title} ${a.company} ${a.recruiter}`.toLowerCase().includes(text.trim().toLowerCase())).sort(order)
-        if (!rows.length) return all.length ? <Empty title="Nothing matches these filters" action={<Button label="Clear filters" onClick={() => { setText(''); setStatus('') }} />} /> : <Empty title="No applications yet" action={<Button label="Discover jobs" href="/jobs" />}>Shortlist or prepare a job to start one.</Empty>
-        const role = (a: Application) => <Link href={`/tracker/${a.id}`} weight="semibold">{a.title}</Link>
+        if (!rows.length) return all.length ? <Empty title="Nothing matches these filters" action={<Button label="Clear filters" onClick={() => { setText(''); setStatus('') }} />} /> : <Empty title="No applications yet" action={<Button label="Discover jobs" href="/app/jobs" />}>Shortlist or prepare a job to start one.</Empty>
+        const role = (a: Application) => <Link href={`/app/tracker/${a.id}`} weight="semibold">{a.title}</Link>
         const follow = (a: Application) => (a.follow_up_done ? 'Done' : day(a.follow_up_at) || '–')
         return <DataTable label="Applications" rows={rows} rowKey={a => a.id} sort={sort} onSort={setSort} columns={[
           { key: 'role', header: 'Role', sortable: true, width: { grow: 3, min: 210 }, cell: a => <VStack gap={0.5}>{role(a)}<Text color="secondary">{a.company}</Text></VStack> },
@@ -55,7 +55,7 @@ function All() {
           { key: 'applied', header: 'Applied', sortable: true, width: 124, cell: a => day(a.applied_at) || '–' },
           { key: 'follow', header: 'Follow up', sortable: true, width: 130, cell: follow },
           { key: 'recruiter', header: 'Recruiter', width: { grow: 1, min: 110 }, cell: a => a.recruiter || '–' },
-          { key: 'resume', header: 'Resume', width: 88, cell: a => a.resume_id ? <Link href={`/resumes/${a.resume_id}`}>v{a.resume_version}</Link> : '–' },
+          { key: 'resume', header: 'Resume', width: 88, cell: a => a.resume_id ? <Link href={`/app/resumes/${a.resume_id}`}>v{a.resume_version}</Link> : '–' },
         ]} phone={a => ({ label: role(a), description: <VStack gap={1}><Text color="secondary">{a.company}{a.applied_at && `, applied ${day(a.applied_at)}`}</Text><Status status={a.status} />{a.follow_up_at && <Text color="secondary">Follow up: {follow(a)}</Text>}</VStack> })} />
       }}</Loaded></Panel>
   </Page>
@@ -66,8 +66,8 @@ function One({ id }: { id: string }) {
   const q = useQuery({ queryKey: ['application', id], queryFn: () => api.get<Application>(`/applications/${id}`) })
   const patch = useMutation({ meta: { done: 'Saved' }, mutationFn: (v: object) => api.patch<Application>(`/applications/${id}`, v), onSuccess: () => client.invalidateQueries() })
   const write = useMutation({ mutationFn: () => api.post<Draft>(`/applications/${id}/follow-up-draft`) })
-  return <Loaded query={q} rows={8}>{a => <Page title={a.title} lead={<>{a.company}. <Link href={`/jobs/${a.job_id}`}>View the job</Link>{a.resume_id && <> or <Link href={`/resumes/${a.resume_id}`}>the resume used</Link></>}</>}
-    actions={<>{['PREPARED', 'NEEDS YOU'].includes(a.status) && <Button variant="primary" label="Continue preparing" href={`/prepare/${id}`} />}{a.status === 'READY FOR REVIEW' && <Button variant="primary" label="Open the review" href={`/review/${id}`} />}</>}>
+  return <Loaded query={q} rows={8}>{a => <Page title={a.title} lead={<>{a.company}. <Link href={`/app/jobs/${a.job_id}`}>View the job</Link>{a.resume_id && <> or <Link href={`/app/resumes/${a.resume_id}`}>the resume used</Link></>}</>}
+    actions={<>{['PREPARED', 'NEEDS YOU'].includes(a.status) && <Button variant="primary" label="Continue preparing" href={`/app/prepare/${id}`} />}{a.status === 'READY FOR REVIEW' && <Button variant="primary" label="Open the review" href={`/app/review/${id}`} />}</>}>
     <ErrorNote error={patch.error || write.error} />
     <Columns>
       <VStack gap={5}>

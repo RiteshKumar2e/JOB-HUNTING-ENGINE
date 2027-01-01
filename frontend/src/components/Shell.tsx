@@ -17,10 +17,12 @@ import { useToast } from '@astryxdesign/core/Toast'
 import { Typeahead, type SearchableItem } from '@astryxdesign/core/Typeahead'
 import { useHotkeys, useMediaQuery } from '@astryxdesign/core/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { BarChart3, Bell, Bookmark, Briefcase, CalendarCheck, FileText, LayoutDashboard, MessageSquareText, Plug, Search, Settings, SquareTerminal, UserRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bell, Bookmark, Briefcase, CalendarCheck, FileText, LayoutDashboard, LogOut, MessageSquareText, Plug, Search, Settings, SquareTerminal, UserRound, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { useAuth, useSignOut } from '../auth'
+import { Symbol } from '../brand/Logo'
 import type { Dashboard, Job, ProfileOut } from '../types'
 import { CommandDialog } from './CommandDialog'
 import { applicationPath, sentence } from './format'
@@ -29,18 +31,18 @@ import { TitleContext } from './ui'
 
 interface Destination { to: string; label: string; icon: LucideIcon; also?: string[] }
 const MAIN: Destination[] = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/jobs', label: 'Discover Jobs', icon: Search },
-  { to: '/shortlist', label: 'Shortlisted', icon: Bookmark },
-  { to: '/resumes', label: 'Resume Studio', icon: FileText },
-  { to: '/applications', label: 'Applications', icon: Briefcase, also: ['/prepare', '/review'] },
-  { to: '/tracker', label: 'Tracker', icon: CalendarCheck },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/integrations', label: 'Integrations', icon: Plug },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/app', label: 'Overview', icon: LayoutDashboard },
+  { to: '/app/jobs', label: 'Discover Jobs', icon: Search },
+  { to: '/app/shortlist', label: 'Shortlisted', icon: Bookmark },
+  { to: '/app/resumes', label: 'Resume Studio', icon: FileText },
+  { to: '/app/applications', label: 'Applications', icon: Briefcase, also: ['/app/prepare', '/app/review'] },
+  { to: '/app/tracker', label: 'Tracker', icon: CalendarCheck },
+  { to: '/app/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/app/integrations', label: 'Integrations', icon: Plug },
+  { to: '/app/settings', label: 'Settings', icon: Settings },
 ]
-const YOU: Destination[] = [{ to: '/profile', label: 'Master Profile', icon: UserRound }, { to: '/answers', label: 'Answer Bank', icon: MessageSquareText }]
-const isAt = (d: Destination, path: string) => [d.to, ...(d.also ?? [])].some(p => (p === '/' ? path === '/' : path === p || path.startsWith(p + '/')))
+const YOU: Destination[] = [{ to: '/app/profile', label: 'Master Profile', icon: UserRound }, { to: '/app/answers', label: 'Answer Bank', icon: MessageSquareText }]
+const isAt = (d: Destination, path: string) => [d.to, ...(d.also ?? [])].some(p => (p === '/app' ? path === '/app' : path === p || path.startsWith(p + '/')))
 
 const useOverview = () => useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Dashboard>('/dashboard') })
 
@@ -56,12 +58,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { content.current?.scrollTo(0, 0) }, [pathname])
   useEffect(() => { document.title = title ? `${title} · JobHunt` : 'JobHunt' }, [title])
   useHotkeys([{ keys: 'ctrl+k', onPress: () => setCommands(true), allowInInputs: true }, { keys: 'meta+k', onPress: () => setCommands(true), allowInInputs: true }])
-  const item = (d: Destination) => <SideNavItem key={d.to} label={d.label} icon={d.icon} href={d.to} isSelected={isAt(d, pathname)} endContent={d.to === '/applications' && waiting ? <Badge label={waiting} /> : undefined} />
+  const item = (d: Destination) => <SideNavItem key={d.to} label={d.label} icon={d.icon} href={d.to} isSelected={isAt(d, pathname)} endContent={d.to === '/app/applications' && waiting ? <Badge label={waiting} /> : undefined} />
 
   const narrow = useMediaQuery('(max-width: 1279px)') // no room for both crumbs beside the search box
 
   return <AppShell variant="section" mobileNav={{ hasToggle: false }} sideNav={
-    <SideNav collapsible header={<SideNavHeading heading="JobHunt" headingHref="/" icon={<Mark />} />}>
+    <SideNav collapsible header={<SideNavHeading heading="JobHunt" headingHref="/app" icon={<Symbol size={26} />} />}>
       <SideNavSection title="Main" isHeaderHidden>{MAIN.map(item)}</SideNavSection>
       <SideNavSection title="About you">{YOU.map(item)}</SideNavSection>
     </SideNav>}>
@@ -88,8 +90,6 @@ export function Shell({ children }: { children: ReactNode }) {
   </AppShell>
 }
 
-const Mark = () => <svg viewBox="0 0 32 32" aria-hidden className="size-7"><rect width="32" height="32" rx="4" fill="var(--color-accent)" /><path d="M10 9h4v14h-4zM18 9h4v14h-4zM13 14.5h6v3h-6z" fill="var(--color-on-accent)" /></svg>
-
 type Hit = SearchableItem & { detail: string; to: string }
 function JobSearch() {
   const navigate = useNavigate()
@@ -98,8 +98,8 @@ function JobSearch() {
     bootstrap: (): Hit[] => [],
     search: async (q: string): Promise<Hit[]> => {
       const found = await api.get<{ total: number; jobs: Job[] }>(`/jobs?${new URLSearchParams({ q, limit: '6', show_old: 'true' })}`)
-      const hits: Hit[] = found.jobs.map(j => ({ id: String(j.id), label: j.title, detail: j.company, to: `/jobs/${j.id}` }))
-      return found.total > hits.length ? [...hits, { id: 'all', label: `See all ${found.total} results`, detail: '', to: `/jobs?q=${encodeURIComponent(q)}` }] : hits
+      const hits: Hit[] = found.jobs.map(j => ({ id: String(j.id), label: j.title, detail: j.company, to: `/app/jobs/${j.id}` }))
+      return found.total > hits.length ? [...hits, { id: 'all', label: `See all ${found.total} results`, detail: '', to: `/app/jobs?q=${encodeURIComponent(q)}` }] : hits
     },
   }), [])
   return <Typeahead<Hit> label="Search jobs" isLabelHidden placeholder="Search jobs" startIcon="search" containerClassName="min-w-0 flex-1 md:max-w-72" value={null} searchSource={source} emptySearchText="No saved job matches"
@@ -112,7 +112,7 @@ function Notifications() {
   const d = useOverview().data
   const items = [
     ...(d?.needs_you ?? []).map(a => ({ key: `a${a.id}`, title: `${a.title}, ${a.company}`, why: a.status === 'NEEDS YOU' ? 'Has questions only you can answer' : 'Filled in and ready for your review', to: applicationPath(a.id, a.status) })),
-    ...(d?.tracker.follow_ups_due ?? []).map(a => ({ key: `f${a.id}`, title: `${a.title}, ${a.company}`, why: 'Follow-up is due', to: `/tracker/${a.id}` })),
+    ...(d?.tracker.follow_ups_due ?? []).map(a => ({ key: `f${a.id}`, title: `${a.title}, ${a.company}`, why: 'Follow-up is due', to: `/app/tracker/${a.id}` })),
   ]
   return <Popover isOpen={open} onOpenChange={setOpen} alignment="end" width={340} padding={0} label="Notifications" presentation="adaptive" content={items.length
     ? <List hasDividers density="compact" header={<Text weight="semibold">Waiting for you</Text>}>{items.map(i => <ListItem key={i.key} label={i.title} description={i.why} href={i.to} onClick={() => setOpen(false)} />)}</List>
@@ -128,8 +128,10 @@ function UserMenu() {
   const navigate = useNavigate()
   const small = useMediaQuery('(max-width: 1023px)')
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileOut>('/profile'), staleTime: Infinity })
-  const name = profile.data?.profile.personal.name || 'Profile'
+  const auth = useAuth()
+  const signOut = useSignOut()
+  const name = profile.data?.profile.personal.name || auth.data?.name || 'Profile'
   return <DropdownMenu hasChevron={!small} alignment="end" button={{ label: small ? `${name}, account menu` : sentence(name.split(' ')[0]), isIconOnly: small, variant: 'ghost', icon: <Avatar name={name} size={24} /> }}
-    items={[...YOU, MAIN[8]].map(d => ({ label: d.label, icon: d.icon, onClick: () => navigate(d.to) }))} />
+    items={[...[...YOU, MAIN[8]].map(d => ({ label: d.label, icon: d.icon, onClick: () => navigate(d.to) })), { label: 'Sign out', icon: LogOut, onClick: signOut }]} />
 }
 

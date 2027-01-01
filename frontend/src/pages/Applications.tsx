@@ -25,13 +25,13 @@ export default function Applications() {
       const rows = all.filter(a => TABS[tab].includes(a.status)), need = (a: Application) => a.fields.filter(f => f.status === 'NEEDS YOU').length
       const waiting = (a: Application) => (a.status === 'READY FOR REVIEW' ? 'Your approval' : need(a) ? plural(need(a), 'question') : 'Nothing')
       const role = (a: Application) => <Link href={applicationPath(a.id, a.status)} weight="semibold">{a.title}</Link>
-      if (!rows.length) return tab === 'review' ? <Empty title="No form is waiting for review">Fill one from Preparing and it appears here.</Empty> : <Empty title="Nothing in preparation" action={<Button label="Discover jobs" href="/jobs" />}>Open a job and choose Prepare application.</Empty>
+      if (!rows.length) return tab === 'review' ? <Empty title="No form is waiting for review">Fill one from Preparing and it appears here.</Empty> : <Empty title="Nothing in preparation" action={<Button label="Discover jobs" href="/app/jobs" />}>Open a job and choose Prepare application.</Empty>
       return <DataTable label="Applications in progress" rows={rows} rowKey={a => a.id} columns={[
         { key: 'role', header: 'Role', width: { grow: 3, min: 220 }, cell: a => <VStack gap={0.5}>{role(a)}<Text color="secondary">{a.company}</Text></VStack> },
         { key: 'status', header: 'Status', width: { grow: 1, min: 150 }, cell: a => <Status status={a.status} /> },
         { key: 'waiting', header: 'Waiting on', width: { grow: 1, min: 120 }, cell: waiting },
         { key: 'route', header: 'How', width: { grow: 1, min: 130 }, cell: a => (a.route === 'FORM' ? 'Form filling' : 'Apply by hand') },
-        { key: 'resume', header: 'Resume', width: 110, cell: a => a.resume_id ? <Link href={`/resumes/${a.resume_id}`}>Version {a.resume_version}</Link> : 'None' },
+        { key: 'resume', header: 'Resume', width: 110, cell: a => a.resume_id ? <Link href={`/app/resumes/${a.resume_id}`}>Version {a.resume_version}</Link> : 'None' },
         { key: 'updated', header: 'Updated', width: 120, cell: a => ago(a.updated_at) },
       ]} phone={a => ({ label: role(a), description: <VStack gap={1}><Text color="secondary">{a.company}. Waiting on: {waiting(a).toLowerCase()}</Text><Status status={a.status} /></VStack> })} />
     }}</Loaded></Panel>

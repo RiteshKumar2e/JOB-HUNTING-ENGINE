@@ -36,7 +36,7 @@ function One({ id }: { id: string }) {
   const { watch, running } = useTasks()
   const { prepare, busy } = usePrepare()
   const save = useMutation({ meta: { done: 'Answers saved' }, mutationFn: () => api.put(`/applications/${id}/answers`, Object.entries(edits).map(([i, e]) => ({ index: Number(i), ...e }))), onSuccess: () => { setEdits({}); client.invalidateQueries() } })
-  const fill = useMutation({ mutationFn: () => api.post<{ task_id: number }>(`/applications/${id}/fill`), onSuccess: r => watch(r.task_id, t => t.status === 'DONE' && navigate(`/review/${id}`)) })
+  const fill = useMutation({ mutationFn: () => api.post<{ task_id: number }>(`/applications/${id}/fill`), onSuccess: r => watch(r.task_id, t => t.status === 'DONE' && navigate(`/app/review/${id}`)) })
   const dirty = Object.keys(edits).length > 0
   return <Loaded query={q} rows={8}>{a => {
     const need = a.fields.filter(f => f.status === 'NEEDS YOU').length, hand = a.route === 'BY_HAND', open = ['PREPARED', 'NEEDS YOU', 'READY FOR REVIEW'].includes(a.status)
@@ -50,11 +50,11 @@ function One({ id }: { id: string }) {
       {f.status === 'LEFT FOR YOU' ? <Text color="secondary">You answer this in the form window.</Text> : f.value === '[resume]' ? <Text>{a.resume_filename}.pdf</Text>
         : <VStack gap={2}>{open ? input(f, i) : <Text>{f.value || 'Empty'}</Text>}{edits[i] && <CheckboxInput size="sm" label="Remember this for other forms" value={edits[i].remember} onChange={remember => set(i, { remember })} />}</VStack>}
     </div>
-    return <Page title={a.title} lead={<>{a.company}. <Link href={`/jobs/${a.job_id}`}>View the job</Link>{a.resume_id && <> or <Link href={`/resumes/${a.resume_id}`}>its resume</Link></>}</>}
+    return <Page title={a.title} lead={<>{a.company}. <Link href={`/app/jobs/${a.job_id}`}>View the job</Link>{a.resume_id && <> or <Link href={`/app/resumes/${a.resume_id}`}>its resume</Link></>}</>}
       actions={open && <><Button label="Prepare again" isDisabled={busy} onClick={() => prepare([a.job_id])} />{dirty && <Button variant="primary" label="Save answers" isLoading={save.isPending} onClick={() => save.mutate()} />}{!hand && <Button variant={dirty ? 'secondary' : 'primary'} label={a.window_open || a.status === 'READY FOR REVIEW' ? 'Fill again' : 'Fill the form'} isDisabled={dirty || need > 0 || !!running} isLoading={fill.isPending} onClick={() => fill.mutate()} />}</>}>
       <UnsavedGuard active={dirty} />
       <HStack gap={2} align="center"><Status status={a.status} />{hand && <Tag label="Apply by hand" />}</HStack><ErrorNote error={save.error || fill.error} />
-      {a.submit_attempted_at && open && <Note title="Submit was clicked, but the result wasn’t clear" action={<Button size="sm" label="Record what happened" href={`/review/${id}`} />} />}
+      {a.submit_attempted_at && open && <Note title="Submit was clicked, but the result wasn’t clear" action={<Button size="sm" label="Record what happened" href={`/app/review/${id}`} />} />}
       {!hand && open && <Text as="p" color="secondary" className="max-w-[80ch]">{need ? `Answer ${plural(need, 'question')} before filling.` : 'Filling opens a browser window you can watch. It stops before Submit.'} {SOURCE[a.fields_source ?? '']} If it pauses for a sign-in or CAPTCHA, finish that in the window and choose Fill again.</Text>}
       {hand && open && <PastePack id={id} app={a} />}
       {!hand && GROUPS.map(([title, st]) => { const rows = a.fields.map((f, i) => [f, i] as const).filter(([f]) => f.status === st); return rows.length > 0 && <Panel key={st} title={title} flush><div className="divide-y divide-border">{rows.map(([f, i]) => row(f, i))}</div></Panel> })}
@@ -73,7 +73,7 @@ function PastePack({ id, app }: { id: string; app: Application }) {
   return <Loaded query={q}>{p => <>
     <ErrorNote error={failed || mark.error} />
     <Panel title="Answers to paste" flush action={<><Button size="sm" label="Download resume" onClick={() => download(`/resumes/${p.resume_id}/file/pdf`, app.resume_filename + '.pdf').catch(setFailed)} />{p.job.url && <Link href={p.job.url} isExternalLink>Open the job</Link>}</>}>
-      <List hasDividers>{p.items.map(i => <ListItem key={i.label} align="start" label={<HStack gap={2} align="center"><Text weight="medium">{i.label}</Text>{i.status === 'NEEDS YOU' && <Tag tone="warn" label="Needs you" />}</HStack>} description={<Text color="secondary" wordBreak="break-word" className="max-w-[80ch]">{i.text || <>Not in your profile. <Link href="/profile">Add it</Link></>}</Text>} endContent={i.text && <Button size="sm" label="Copy" onClick={() => copy(i.text)} />} />)}</List></Panel>
+      <List hasDividers>{p.items.map(i => <ListItem key={i.label} align="start" label={<HStack gap={2} align="center"><Text weight="medium">{i.label}</Text>{i.status === 'NEEDS YOU' && <Tag tone="warn" label="Needs you" />}</HStack>} description={<Text color="secondary" wordBreak="break-word" className="max-w-[80ch]">{i.text || <>Not in your profile. <Link href="/app/profile">Add it</Link></>}</Text>} endContent={i.text && <Button size="sm" label="Copy" onClick={() => copy(i.text)} />} />)}</List></Panel>
     <Panel title="Have you applied?"><HStack gap={3} align="end" wrap="wrap"><DateInput label="Applied on" description="Empty means today" hasClear value={on} onChange={setOn} max={new Date().toLocaleDateString('en-CA') as ISODateString} /><Button variant="primary" label="I submitted it myself" isLoading={mark.isPending} onClick={() => mark.mutate()} /></HStack></Panel>
   </>}</Loaded>
 }

@@ -1,77 +1,21 @@
-import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { CodeBlock } from '@astryxdesign/core/CodeBlock'
-import { EmptyState } from '@astryxdesign/core/EmptyState'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Link } from '@astryxdesign/core/Link'
-import { List, ListItem } from '@astryxdesign/core/List'
 import { Spinner } from '@astryxdesign/core/Spinner'
-import { HStack, VStack } from '@astryxdesign/core/Stack'
-import { Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { api, ApiError, setAccess } from './api'
-import { Shell } from './components/Shell'
-import { TaskProvider } from './components/tasks'
-import { ErrorNote, Page } from './components/ui'
-import Dashboard from './pages/Dashboard'
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router-dom'
+import { Login, Register } from './site/Account'
+import Landing from './site/Landing'
 
-const Analytics = lazy(() => import('./pages/Analytics'))
-const Answers = lazy(() => import('./pages/Answers'))
-const Applications = lazy(() => import('./pages/Applications'))
-const Integrations = lazy(() => import('./pages/Integrations'))
-const JobDetail = lazy(() => import('./pages/JobDetail'))
-const Jobs = lazy(() => import('./pages/Jobs'))
-const Prepare = lazy(() => import('./pages/Prepare'))
-const ProfilePage = lazy(() => import('./pages/Profile'))
-const Resumes = lazy(() => import('./pages/Resumes'))
-const Review = lazy(() => import('./pages/Review'))
-const Settings = lazy(() => import('./pages/Settings'))
-const Shortlist = lazy(() => import('./pages/Shortlist'))
-const Tracker = lazy(() => import('./pages/Tracker'))
+const AppArea = lazy(() => import('./AppArea'))
+const Docs = lazy(() => import('./site/Pages').then(m => ({ default: m.Docs })))
+const Privacy = lazy(() => import('./site/Pages').then(m => ({ default: m.Privacy })))
+const Terms = lazy(() => import('./site/Pages').then(m => ({ default: m.Terms })))
+const NotFound = lazy(() => import('./site/Pages').then(m => ({ default: m.NotFound })))
 
-interface Health { ok: boolean; database: string; message: string; access_token_required: boolean }
-
+/** Public pages, and the private dashboard under /app. */
 export default function App() {
-  const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<Health>('/health'), refetchInterval: q => (q.state.data?.ok ? false : 8000) })
-  const session = useQuery({ queryKey: ['session'], queryFn: () => api.get('/session'), enabled: !!health.data?.ok })
-  if (health.isPending) return <HStack justify="center" className="pt-[30vh]"><Spinner aria-label="Connecting" /></HStack>
-  if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock hasLanguageLabel={false} language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
-  if (!health.data!.ok) return <DatabaseHelp health={health.data!} />
-  if (session.error instanceof ApiError && session.error.status === 401) return <Login />
-  return <TaskProvider><Shell><Suspense fallback={<Spinner aria-label="Loading" />}><Routes>
-    <Route path="/" element={<Dashboard />} /><Route path="/jobs" element={<Jobs />} /><Route path="/jobs/:id" element={<JobDetail />} /><Route path="/shortlist" element={<Shortlist />} />
-    <Route path="/resumes" element={<Resumes />} /><Route path="/resumes/:id" element={<Resumes />} />
-    <Route path="/applications" element={<Applications />} /><Route path="/prepare" element={<Navigate replace to="/applications" />} /><Route path="/review" element={<Navigate replace to="/applications?tab=review" />} />
-    <Route path="/prepare/:id" element={<Prepare />} /><Route path="/review/:id" element={<Review />} />
-    <Route path="/tracker" element={<Tracker />} /><Route path="/tracker/:id" element={<Tracker />} /><Route path="/analytics" element={<Analytics />} />
-    <Route path="/integrations" element={<Integrations />} /><Route path="/settings" element={<Settings />} /><Route path="/profile" element={<ProfilePage />} /><Route path="/answers" element={<Answers />} />
-    <Route path="*" element={<Page title="Page not found"><EmptyState title="There’s nothing at this address" actions={<Button label="Go to Overview" href="/" />} /></Page>} />
-  </Routes></Suspense></Shell></TaskProvider>
-}
-
-const Gate = ({ title, children }: { title: string; children: ReactNode }) => <main className="mx-auto max-w-xl px-4 pt-[12vh]"><Card padding={6}><VStack gap={4}><Heading level={1}>{title}</Heading>{children}</VStack></Card></main>
-
-function DatabaseHelp({ health }: { health: Health }) {
-  return <Gate title="Connect your Turso database">
-    <ErrorNote error={new Error(health.message)} />
-    {health.database === 'DATABASE_NOT_CONFIGURED' && <><Text as="p">JobHunt keeps everything in your own Turso database. There’s no local copy, so it can’t start without one.</Text>
-      <List listStyle="decimal" density="compact"><ListItem label={<>Create a free database at <Link href="https://app.turso.tech" isExternalLink>app.turso.tech</Link></>} /><ListItem label="Copy its URL and create a token" /><ListItem label="Put both in backend/.env, then restart the backend" /></List>
-      <CodeBlock hasLanguageLabel={false} language="bash" code={'TURSO_DATABASE_URL=libsql://your-database.turso.io\nTURSO_AUTH_TOKEN=your-token'} /></>}
-    <Text as="p" color="secondary">This page checks again every few seconds.</Text>
-  </Gate>
-}
-
-function Login() {
-  const client = useQueryClient()
-  const [token, setToken] = useState('')
-  const [wrong, setWrong] = useState(false)
-  return <Gate title="Open JobHunt">
-    <form onSubmit={async e => { e.preventDefault(); setAccess(token); try { await api.get('/session'); client.invalidateQueries() } catch { setWrong(true) } }}><VStack gap={4}>
-      <TextInput hasAutoFocus type="password" label="Access token" value={token} onChange={v => { setToken(v); setWrong(false) }} status={wrong ? { type: 'error', message: 'That token isn’t right. It’s APP_ACCESS_TOKEN in backend/.env.' } : undefined} />
-      <HStack><Button type="submit" variant="primary" label="Open" isDisabled={!token} /></HStack>
-    </VStack></form>
-  </Gate>
+  return <Suspense fallback={<div className="grid min-h-dvh place-items-center"><Spinner aria-label="Loading" /></div>}><Routes>
+    <Route path="/" element={<Landing />} /><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} />
+    <Route path="/docs" element={<Docs />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} />
+    <Route path="/app/*" element={<AppArea />} />
+    <Route path="*" element={<NotFound />} />
+  </Routes></Suspense>
 }

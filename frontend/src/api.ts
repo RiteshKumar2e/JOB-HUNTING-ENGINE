@@ -1,26 +1,21 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const KEY = 'jobhunt-access'
-
 export class ApiError extends Error {
   constructor(message: string, public code: string, public status: number, public data: Record<string, any> = {}) { super(message) }
 }
 
-export const setAccess = (token: string) => sessionStorage.setItem(KEY, token)
-
+// Same address as the page: Vite passes /api on to the backend, so the sign-in cookie needs no cross-site rules.
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { 'X-JobHunt': '1' }
-  const token = sessionStorage.getItem(KEY)
-  if (token) headers['X-Access-Token'] = token
   const form = body instanceof FormData
   if (body !== undefined && !form) headers['Content-Type'] = 'application/json'
   let res: Response
   try {
-    res = await fetch(`${BASE}/api${path}`, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body) })
+    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body) })
   } catch {
     throw new ApiError('The backend isn’t responding. Start it, then try again.', 'OFFLINE', 0)
   }
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
+    const data = await res.json().catch(() => null)
+    if (!data) throw new ApiError(res.status >= 500 ? 'The backend isn’t responding. Start it, then try again.' : `Something went wrong (HTTP ${res.status})`, res.status >= 500 ? 'OFFLINE' : 'HTTP', res.status)
     throw new ApiError(data.message || `Something went wrong (HTTP ${res.status})`, data.code || 'HTTP', res.status, data)
   }
   return res

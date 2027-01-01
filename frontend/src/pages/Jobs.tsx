@@ -84,7 +84,7 @@ function AddJob({ onClose }: { onClose: () => void }) {
   const [input, setInput] = useState('')
   const [job, setJob] = useState<Draft | null>(null)
   const read = useMutation({ mutationFn: (file?: File) => (file ? api.upload<Draft>('/jobs/read-image', file) : mode === 'url' ? api.post<Draft>('/jobs/read-url', { url: input }) : api.post<Draft>('/jobs/read-text', { text: input })), onSuccess: setJob })
-  const save = useMutation({ meta: { done: 'Job saved and scored' }, mutationFn: ({ note: _, ...j }: Draft) => api.post<Job>('/jobs', j), onSuccess: j => { client.invalidateQueries(); navigate(`/jobs/${j.id}`) } })
+  const save = useMutation({ meta: { done: 'Job saved and scored' }, mutationFn: ({ note: _, ...j }: Draft) => api.post<Job>('/jobs', j), onSuccess: j => { client.invalidateQueries(); navigate(`/app/jobs/${j.id}`) } })
   const set = (v: Partial<Draft>) => setJob(j => ({ ...j!, ...v }))
   return <Dialog isOpen onOpenChange={open => !open && onClose()} purpose="form" width={680} maxHeight="88dvh">
     <DialogHeader title="Add a job" subtitle={job ? 'Check the details before saving.' : 'From a link, its text or a screenshot.'} onOpenChange={onClose} />

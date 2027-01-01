@@ -17,4 +17,4 @@ export const SOURCE: Record<string, string> = { greenhouse: 'Greenhouse', lever:
 
 /** Where an application is worked on next, given its status. */
 export const applicationPath = (id: number, status: string | null) =>
-  status === 'READY FOR REVIEW' ? `/review/${id}` : status === 'PREPARED' || status === 'NEEDS YOU' ? `/prepare/${id}` : `/tracker/${id}`
+  status === 'READY FOR REVIEW' ? `/app/review/${id}` : status === 'PREPARED' || status === 'NEEDS YOU' ? `/app/prepare/${id}` : `/app/tracker/${id}`

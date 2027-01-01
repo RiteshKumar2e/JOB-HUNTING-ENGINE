@@ -26,7 +26,7 @@ const Figure = ({ label, value, note, to }: { label: string; value: number; note
   </RouterLink>
 )
 
-const JobRows = ({ jobs, meta }: { jobs: Job[]; meta: (j: Job) => string }) => <List hasDividers>{jobs.map(j => <ListItem key={j.id} href={`/jobs/${j.id}`} startContent={<Score value={j.score} />} label={<Text weight="semibold">{j.title}</Text>} description={`${j.company}, ${city(j.location)}`} endContent={<Text type="supporting" color="secondary">{meta(j)}</Text>} />)}</List>
+const JobRows = ({ jobs, meta }: { jobs: Job[]; meta: (j: Job) => string }) => <List hasDividers>{jobs.map(j => <ListItem key={j.id} href={`/app/jobs/${j.id}`} startContent={<Score value={j.score} />} label={<Text weight="semibold">{j.title}</Text>} description={`${j.company}, ${city(j.location)}`} endContent={<Text type="supporting" color="secondary">{meta(j)}</Text>} />)}</List>
 
 export default function Dashboard() {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Data>('/dashboard') })
@@ -34,26 +34,26 @@ export default function Dashboard() {
   const activity = useQuery({ queryKey: ['audit', 8], queryFn: () => api.get<Activity[]>('/audit?limit=8') })
   const { run, busy, error } = useRun()
   const s = q.data?.last_search
-  return <Page title="Overview" lead={s ? `Last search ${time(s.started_at)}: ${plural(s.summary.checked ?? 0, 'company', 'companies')} checked, ${plural(s.summary.matches ?? 0, 'match', 'matches')}.` : 'No search has run yet.'} actions={<Button variant="primary" label="Find new jobs" isDisabled={busy || !q.data?.setup.confirmed} onClick={run} />}>
+  return <Page title="Overview" lead={s ? `Last search ${time(s.started_at)}: ${plural(s.summary.checked ?? 0, 'company', 'companies')} checked, ${plural(s.summary.matches ?? 0, 'match', 'matches')}.` : q.data && 'No search has run yet.'} actions={<Button variant="primary" label="Find new jobs" isDisabled={busy || !q.data?.setup.confirmed} onClick={run} />}>
     <ErrorNote error={error} />
     <Loaded query={q}>{d => {
       const missing = d.setup.checklist.filter(c => !c.done), due = d.tracker.follow_ups_due, follow = [...due, ...d.tracker.upcoming_follow_ups].slice(0, 6)
       return <>
-        {!d.setup.confirmed && <Note title="Finish your profile to start searching" action={<Button label="Open Master Profile" href="/profile" />}>{missing.length ? `Still missing: ${missing.map(m => m.label + (m.blocking ? ' (needed)' : '')).join(', ')}.` : 'Everything is filled in. Confirm that every line is true.'}</Note>}
+        {!d.setup.confirmed && <Note title="Finish your profile to start searching" action={<Button label="Open Master Profile" href="/app/profile" />}>{missing.length ? `Still missing: ${missing.map(m => m.label + (m.blocking ? ' (needed)' : '')).join(', ')}.` : 'Everything is filled in. Confirm that every line is true.'}</Note>}
         <Card padding={0} className="grid grid-cols-2 gap-px overflow-hidden bg-border! md:grid-cols-3 xl:grid-cols-6">
-          <Figure label="New today" value={d.new_today} note={`${plural(d.totals.jobs, 'job')} in all`} to="/jobs" /><Figure label="Strong matches" value={d.totals.high_match} note="Score 70 or more" to="/jobs?min=70" />
-          <Figure label="Prepared" value={d.totals.prepared} note={`${d.prepared_today} of ${d.daily_limit} today`} to="/applications" /><Figure label="Submitted" value={d.totals.submitted} note={`${d.tracker.applied_this_week.length} this week`} to="/tracker" />
-          <Figure label="Follow-ups due" value={due.length} note={`${d.tracker.upcoming_follow_ups.length} coming up`} to="/tracker" /><Figure label="Interviews" value={d.totals.interviews} note={d.totals.reply_rate === null ? 'No applications yet' : `${d.totals.reply_rate}% got a reply`} to="/analytics" />
+          <Figure label="New today" value={d.new_today} note={`${plural(d.totals.jobs, 'job')} in all`} to="/app/jobs" /><Figure label="Strong matches" value={d.totals.high_match} note="Score 70 or more" to="/app/jobs?min=70" />
+          <Figure label="Prepared" value={d.totals.prepared} note={`${d.prepared_today} of ${d.daily_limit} today`} to="/app/applications" /><Figure label="Submitted" value={d.totals.submitted} note={`${d.tracker.applied_this_week.length} this week`} to="/app/tracker" />
+          <Figure label="Follow-ups due" value={due.length} note={`${d.tracker.upcoming_follow_ups.length} coming up`} to="/app/tracker" /><Figure label="Interviews" value={d.totals.interviews} note={d.totals.reply_rate === null ? 'No applications yet' : `${d.totals.reply_rate}% got a reply`} to="/app/analytics" />
         </Card>
         <Columns>
           <VStack gap={5}>
-            <Panel title="Best matches" flush action={<Link href="/jobs">All jobs</Link>}>{d.top_jobs.length ? <JobRows jobs={d.top_jobs} meta={j => (j.breakdown.gap ? `Missing ${j.breakdown.gap}` : 'No missing skills')} /> : <Empty title="No open job scores 60 or more">{d.setup.confirmed ? 'Run a search to look for new ones.' : 'Confirm your profile, then run a search.'}</Empty>}</Panel>
+            <Panel title="Best matches" flush action={<Link href="/app/jobs">All jobs</Link>}>{d.top_jobs.length ? <JobRows jobs={d.top_jobs} meta={j => (j.breakdown.gap ? `Missing ${j.breakdown.gap}` : 'No missing skills')} /> : <Empty title="No open job scores 60 or more">{d.setup.confirmed ? 'Run a search to look for new ones.' : 'Confirm your profile, then run a search.'}</Empty>}</Panel>
             <Panel title="Recently found" flush><Loaded query={recent}>{r => r.jobs.length ? <JobRows jobs={r.jobs} meta={j => (j.posted_at ? `Posted ${ago(j.posted_at).toLowerCase()}` : 'Date not known')} /> : <Empty title="No jobs yet">Your searches and Gmail alerts fill this list.</Empty>}</Loaded></Panel>
           </VStack>
           <VStack gap={5}>
             <Panel title="Waiting for you" flush>{d.needs_you.length ? <List hasDividers>{d.needs_you.map(a => <ListItem key={a.id} href={applicationPath(a.id, a.status)} label={a.title} description={a.company} endContent={<Status status={a.status} />} />)}</List> : <Empty title="Nothing needs you right now">Questions and filled forms appear here.</Empty>}</Panel>
             <Panel title="Application pipeline">{d.totals.jobs ? <CountBars label="Jobs at each stage" data={d.funnel.map(f => ({ name: f.stage, count: f.count }))} /> : <Text color="secondary">It fills in after your first search.</Text>}</Panel>
-            <Panel title="Follow-ups" flush>{follow.length ? <List hasDividers>{follow.map(b => <ListItem key={b.id} href={`/tracker/${b.id}`} label={b.title} description={b.company} endContent={due.some(x => x.id === b.id) ? <Text weight="medium" color="accent">Due now</Text> : <Text color="secondary">{day(b.follow_up_at)}</Text>} />)}</List> : <Empty title="No follow-ups yet">Each one is set 6 working days after you apply.</Empty>}</Panel>
+            <Panel title="Follow-ups" flush>{follow.length ? <List hasDividers>{follow.map(b => <ListItem key={b.id} href={`/app/tracker/${b.id}`} label={b.title} description={b.company} endContent={due.some(x => x.id === b.id) ? <Text weight="medium" color="accent">Due now</Text> : <Text color="secondary">{day(b.follow_up_at)}</Text>} />)}</List> : <Empty title="No follow-ups yet">Each one is set 6 working days after you apply.</Empty>}</Panel>
             <Panel title="Recent activity" flush><Loaded query={activity}>{l => l.length ? <List density="compact">{l.map(a => <ListItem key={a.id} label={describe(a)} endContent={<Text type="supporting" color="secondary">{time(a.at)}</Text>} />)}</List> : <Empty title="Nothing has happened yet" />}</Loaded></Panel>
           </VStack>
         </Columns>
