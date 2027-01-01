@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --color-paper: #faf7f0;
+  --color-card: #fffdf9;
+  --color-sunk: #f3eee4;
+  --color-line: #ddd8cf;
+  --color-ink: #26221f;
+  --color-soft: #655e57;
+  --color-brand: #7a1f2e;
+  --color-brand-deep: #5d1522;
+  --color-brand-wash: #f5e8e7;
+  --color-good: #2f6b43;
+  --color-good-wash: #e7f0e6;
+  --color-warn: #875508;
+  --color-warn-wash: #faefd6;
+  --color-bad: #a3271f;
+  --color-bad-wash: #fbe7e3;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-size: 15px; }
+  h1, h2 { font-family: var(--font-serif); text-wrap: balance; }
+  button, [role='button'], summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  td, .num { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .input { @apply w-full rounded border border-line bg-white px-2.5 py-1.5 text-ink placeholder:text-soft/70 focus:border-brand focus:outline-none; }
+  .table { @apply w-full border-collapse text-left; }
+  .table th { @apply border-b border-line px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-soft; }
+  .table td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+  .link { @apply text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

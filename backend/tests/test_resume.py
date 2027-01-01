@@ -39,7 +39,7 @@ def test_resume_is_truthful_one_page_and_readable(profile):
 def test_long_profiles_are_trimmed_not_overflowed(profile):
     for t in profile.tracks:
         for x in [*t.experience, *t.projects]:
-            x.bullets = [f"Built module number {i} in Python, which processed records for the reporting team every single day of the week, including weekends and public holidays, and kept a full history of each change so that anyone could check it later." for i in range(14)]
+            x.bullets = [f"Built module number {i} in Python, which processed records for the reporting team every single day of the week, including weekends and public holidays, and kept a full history of each change so that anyone could check it later." " Documented every step of it for the team, reviewed the results with them each week and corrected the records by hand where the source was wrong." for i in range(14)]
     _, report, _, _ = make(profile, ML)
     assert report["dropped"] and all(c["ok"] for c in report["checks"]), report["checks"]
 
