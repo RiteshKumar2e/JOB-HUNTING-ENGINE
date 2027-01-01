@@ -12,6 +12,7 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { Upload } from 'lucide-react'
 import { api } from '../api'
 import { day } from '../components/format'
 import { ErrorNote, Fields, ListField, Loaded, Note, OptionalNumber, Page, Panel, Pick, RemoveIcon, YesNo } from '../components/ui'
@@ -32,7 +33,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
   const [params] = useSearchParams()
   const [p, setP] = useState<Profile>(saved.profile)
   const [tab, setTab] = useState(params.get('tab') ?? 'basics')
-  const [importing, setImporting] = useState(false), [removing, setRemoving] = useState(false), [confirming, setConfirming] = useState(false)
+  const [importing, setImporting] = useState<string | null>(null), [removing, setRemoving] = useState(false), [confirming, setConfirming] = useState(false)
   const [notes, setNotes] = useState<string[]>([])
   const dirty = JSON.stringify(p) !== JSON.stringify(saved.profile)
   useEffect(() => { setP(saved.profile) }, [saved.profile])
@@ -49,7 +50,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
   const missing = saved.checklist.filter(c => !c.done)
   const ti = tab.startsWith('track') ? Number(tab.slice(5)) : -1, t = p.tracks[ti]
   return <Page title="Master Profile" lead="The only source of facts for resumes, answers and scores. Anything not written here is never claimed."
-    actions={<><Button label="Import a resume" onClick={() => setImporting(true)} /><Button variant={dirty ? 'primary' : 'secondary'} label={dirty ? 'Save changes' : 'Saved'} isDisabled={!dirty} isLoading={save.isPending} onClick={() => save.mutate()} /></>}>
+    actions={<><Button label="Upload resume" icon={<Upload size={16} aria-hidden />} onClick={() => setImporting('')} /><Button variant={dirty ? 'primary' : 'secondary'} label={dirty ? 'Save changes' : 'Saved'} isDisabled={!dirty} isLoading={save.isPending} onClick={() => save.mutate()} /></>}>
     <UnsavedGuard active={dirty} />
     {notes.length > 0 && <Note title="Imported, but not saved yet. Check it, then save.">{notes.map(n => <Text as="p" display="block" color="inherit" key={n}>{n}</Text>)}</Note>}
     <ErrorNote error={save.error || confirm.error} />
@@ -83,7 +84,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
       <TextInput label="Work authorisation" description="In your words, naming the country" value={p.work_authorization} onChange={v => set('work_authorization', v)} placeholder="Indian citizen, no visa needed for India" />
     </Fields><TextArea label="Why are you leaving?" description="About 40 words" value={p.reason_for_leaving} onChange={v => set('reason_for_leaving', v)} /></Panel></>}
 
-    {t && <><Panel title="About this resume" action={<Button size="sm" variant="ghost" label="Remove" onClick={() => setRemoving(true)} />}><div className="max-w-xs"><TextInput label="Name" description="For example ML or Software" value={t.name} onChange={name => track(ti, { name })} /></div><TextArea label="Summary" rows={4} value={t.summary} onChange={summary => track(ti, { summary })} /></Panel>
+    {t && <><Panel title="About this resume" action={<HStack gap={1}><Button size="sm" label="Upload a newer file" onClick={() => setImporting(t.name)} /><Button size="sm" variant="ghost" label="Remove" onClick={() => setRemoving(true)} /></HStack>}><div className="max-w-xs"><TextInput label="Name" description="For example ML or Software" value={t.name} onChange={name => track(ti, { name })} /></div><TextArea label="Summary" rows={4} value={t.summary} onChange={summary => track(ti, { summary })} /></Panel>
       <Rows title="Skills" items={t.skills} blank={{ category: '', items: [] }} onChange={skills => track(ti, { skills })} render={(s, c) => <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]"><TextInput label="Category" value={s.category} onChange={category => c({ category })} /><ListField label="Skills" value={s.items} onChange={items => c({ items })} /></div>} />
       <Rows title="Jobs, internships and research" items={t.experience} blank={{ kind: 'internship', title: '', company: '', location: '', about: '', start: '', end: '', bullets: [] }} onChange={experience => track(ti, { experience })} render={(x, c) => <><Fields>
         <Pick label="Type" value={x.kind} onChange={kind => c({ kind })} options={[['employment', 'Employment'], ['internship', 'Internship'], ['research', 'Research']]} />
@@ -95,11 +96,11 @@ function Editor({ saved }: { saved: ProfileOut }) {
       <Simple title="Certifications" items={p.certifications} fields={{ name: 'Name', issuer: 'Issued by', date: 'Date' }} onChange={v => set('certifications', v)} />
       <Simple title="Awards and achievements" items={p.achievements} fields={{ title: 'Achievement', detail: 'Detail' }} onChange={v => set('achievements', v)} />
       <Simple title="Leadership" items={p.leadership} fields={{ role: 'Role', organisation: 'Organisation', start: 'Start', end: 'End', detail: 'Detail' }} onChange={v => set('leadership', v)} />
-      <Panel title="Publications"><Lines label="Publication" value={p.publications} onChange={v => set('publications', v)} /></Panel></>}
+      <Panel title="Publications" action={<Button size="sm" label="Upload resume" onClick={() => setImporting('')} />}><Lines label="Publication" value={p.publications} onChange={v => set('publications', v)} /></Panel></>}
 
     <AlertDialog isOpen={confirming} onOpenChange={setConfirming} title="Is every line true?" description="Resumes and form answers will be built from this profile and sent to employers in your name. Your first search starts once you confirm." cancelLabel="Keep checking" actionLabel="Yes, every line is true" actionVariant="primary" isActionLoading={confirm.isPending} onAction={() => confirm.mutate()} />
     <AlertDialog isOpen={removing} onOpenChange={setRemoving} title={`Remove the ${t?.name || 'untitled'} resume?`} description="It leaves your profile once you save. Resumes already made for jobs are kept." actionLabel="Remove" onAction={() => { set('tracks', p.tracks.filter((_, n) => n !== ti)); setTab('basics'); setRemoving(false) }} />
-    {importing && <Import tracks={p.tracks.map(x => x.name)} dirty={dirty} onClose={() => setImporting(false)} onDone={(profile, warnings, name) => { setP(profile); setNotes(warnings.length ? warnings : ['Everything was recognised.']); setImporting(false); setTab(`track${profile.tracks.findIndex(x => x.name === name)}`) }} />}
+    {importing !== null && <Import initial={importing} tracks={p.tracks.map(x => x.name)} dirty={dirty} onClose={() => setImporting(null)} onDone={(profile, warnings, name) => { setP(profile); setNotes(warnings.length ? warnings : ['Everything was recognised.']); setImporting(null); setTab(`track${profile.tracks.findIndex(x => x.name === name)}`) }} />}
   </Page>
 }
 
@@ -127,13 +128,13 @@ function ProjectLinks({ value, onChange }: { value: string[]; onChange: (v: stri
   </>
 }
 
-function Import({ tracks, dirty, onClose, onDone }: { tracks: string[]; dirty: boolean; onClose: () => void; onDone: (p: Profile, warnings: string[], name: string) => void }) {
-  const [name, setName] = useState(''), [understood, setUnderstood] = useState(false)
+function Import({ initial, tracks, dirty, onClose, onDone }: { initial: string; tracks: string[]; dirty: boolean; onClose: () => void; onDone: (p: Profile, warnings: string[], name: string) => void }) {
+  const [name, setName] = useState(initial), [understood, setUnderstood] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const same = tracks.find(t => t.toLowerCase() === name.trim().toLowerCase())
   const go = useMutation({ mutationFn: () => api.upload<{ profile: Profile; warnings: string[] }>(`/profile/import?track=${encodeURIComponent(name.trim())}`, file!), onSuccess: r => onDone(r.profile, r.warnings, same ?? name.trim()) })
   return <Dialog isOpen onOpenChange={open => !open && onClose()} purpose="form" width={520}>
-    <DialogHeader title="Import a resume" subtitle="You check everything before it’s saved." onOpenChange={onClose} />
+    <DialogHeader title="Upload your resume" subtitle="You check everything before it’s saved." onOpenChange={onClose} />
     <VStack gap={4}>
       <FileInput label="Resume" description="PDF or Word, up to 5 MB" accept=".pdf,.docx" maxSize={5 * 1024 * 1024} value={file} onChange={v => setFile(Array.isArray(v) ? v[0] : v)} />
       <TextInput label="What kind of resume is it?" description={same ? `This replaces your current ${same} resume.` : 'A new name adds another resume. An existing name replaces it.'} value={name} onChange={setName} placeholder="ML, Software, Data…" />

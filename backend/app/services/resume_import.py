@@ -245,7 +245,7 @@ def parse(text: str, track: str = "Resume") -> dict:
                 start, end = (m[1], m[2]) if m.re is SPAN else (m[2], "Present" if m[1] else m[2])
             found["leadership"].append({"role": bits[0], "organisation": org, "start": start, "end": end})
     if unplaced:
-        warnings.append("Not imported, add it by hand if you need it: " + " / ".join(unplaced))
+        warnings.append("Not imported, add it by hand if you need it: " + " / ".join(HIDDEN.sub(r" \1", u) for u in unplaced))
     for key in ("summary", "education", "skills", "experience"):
         if not s.get(key):
             warnings.append(f"No {key} section was recognised")
