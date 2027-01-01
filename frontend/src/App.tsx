@@ -16,21 +16,22 @@ import { api, ApiError, setAccess } from './api'
 import { Shell } from './components/Shell'
 import { TaskProvider } from './components/tasks'
 import { ErrorNote, Page } from './components/ui'
-import Answers from './pages/Answers'
-import Applications from './pages/Applications'
 import Dashboard from './pages/Dashboard'
-import Integrations from './pages/Integrations'
-import JobDetail from './pages/JobDetail'
-import Jobs from './pages/Jobs'
-import Prepare from './pages/Prepare'
-import ProfilePage from './pages/Profile'
-import Resumes from './pages/Resumes'
-import Review from './pages/Review'
-import Settings from './pages/Settings'
-import Shortlist from './pages/Shortlist'
-import Tracker from './pages/Tracker'
 
 const Analytics = lazy(() => import('./pages/Analytics'))
+const Answers = lazy(() => import('./pages/Answers'))
+const Applications = lazy(() => import('./pages/Applications'))
+const Integrations = lazy(() => import('./pages/Integrations'))
+const JobDetail = lazy(() => import('./pages/JobDetail'))
+const Jobs = lazy(() => import('./pages/Jobs'))
+const Prepare = lazy(() => import('./pages/Prepare'))
+const ProfilePage = lazy(() => import('./pages/Profile'))
+const Resumes = lazy(() => import('./pages/Resumes'))
+const Review = lazy(() => import('./pages/Review'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Shortlist = lazy(() => import('./pages/Shortlist'))
+const Tracker = lazy(() => import('./pages/Tracker'))
+
 interface Health { ok: boolean; database: string; message: string; access_token_required: boolean }
 
 export default function App() {

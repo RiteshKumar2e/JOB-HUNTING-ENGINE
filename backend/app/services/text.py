@@ -4,6 +4,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import textwrap
 from functools import lru_cache
 from pathlib import Path
 
@@ -129,12 +130,12 @@ def parse_experience(title: str, description: str) -> dict:
             continue
         m = RANGE.search(line)
         if m and _num(m[1]) <= _num(m[2]):
-            return {"min": _num(m[1]), "max": _num(m[2]), "basis": line.strip("- ")[:160]}
+            return {"min": _num(m[1]), "max": _num(m[2]), "basis": textwrap.shorten(line.strip("- "), 160, placeholder="…")}
         m = SINGLE.search(line)
         if m and _num(m[1]) <= 25:
             low = _num(m[1])
             upto = re.search(r"(?i)(?:up ?to|maximum|less than|max)\s*$", line[: m.start()])
-            return {"min": 0 if upto else low, "max": low if upto else None, "basis": line.strip("- ")[:160]}
+            return {"min": 0 if upto else low, "max": low if upto else None, "basis": textwrap.shorten(line.strip("- "), 160, placeholder="…")}
     if JUNIOR.search(title):
         return {"min": 0, "max": 1, "basis": f'title "{title}"'}
     for pat, years in SENIOR:

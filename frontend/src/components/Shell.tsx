@@ -126,7 +126,7 @@ function UserMenu() {
   const navigate = useNavigate()
   const small = useMediaQuery('(max-width: 1023px)')
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => api.get<ProfileOut>('/profile'), staleTime: Infinity })
-  const name = profile.data?.profile.personal.name || 'Your profile'
+  const name = profile.data?.profile.personal.name || 'Profile'
   return <DropdownMenu hasChevron={!small} alignment="end" button={{ label: small ? `${name}, account menu` : sentence(name.split(' ')[0]), isIconOnly: small, variant: 'ghost', icon: <Avatar name={name} size={24} /> }}
     items={[...YOU, MAIN[8]].map(d => ({ label: d.label, icon: d.icon, onClick: () => navigate(d.to) }))} />
 }

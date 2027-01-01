@@ -62,11 +62,11 @@ def score_experience(p: Profile, title: str, description: str) -> dict:
     gap = low - mine
     if gap > 0:
         ratio = 0.5 if gap <= 1 else 0.2 if gap <= 2 else 0.0
-        why = f"Asks for {want}; you have {mine:.1f}. Short by {gap:.1f}"
+        why = f"Asks for {want}; you have {mine:g}. Short by {gap:g}"
     elif high is not None and mine > high + 0.5:
-        ratio, why = max(0.3, 1 - 0.25 * (mine - high)), f"Asks for {want}; you have {mine:.1f}, which is above the range"
+        ratio, why = max(0.3, 1 - 0.25 * (mine - high)), f"Asks for {want}; you have {mine:g}, which is above the range"
     else:
-        ratio, why = 1.0, f"Asks for {want}; you have {mine:.1f}"
+        ratio, why = 1.0, f"Asks for {want}; you have {mine:g}"
     return {**req, "ratio": ratio, "why": f"{why} ({basis})"}
 
 
