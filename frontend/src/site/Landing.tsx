@@ -10,7 +10,7 @@ import { SkillGroups } from '../components/Match'
 import { Panel, Tag } from '../components/ui'
 import { demoJobs, demoKeywords } from './demo'
 import { usePageMeta } from './meta'
-import { ApplicationList, HeroPreview, ProductPreview } from './Preview'
+import { ApplicationList, ProductPreview } from './Preview'
 import { Site, WIDTH } from './Site'
 
 const Title = ({ children }: { children: ReactNode }) => <Heading level={2} textWrap="balance" className="max-w-[22ch] text-[clamp(1.75rem,3.4vw,2.6rem)] leading-[1.15]">{children}</Heading>
@@ -44,13 +44,12 @@ const FAQ: [string, ReactNode][] = [
 export default function Landing() {
   usePageMeta('JobHunt: job search and application management for engineers', 'Discover relevant engineering roles, prepare tailored applications and keep every opportunity organized in one place. Nothing is submitted without your approval.')
   return <Site>
-    <section className={`${WIDTH} grid items-center gap-12 py-12 md:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16`}>
-      <div className="space-y-7">
-        <Heading level={1} textWrap="balance" className="max-w-[14ch] text-[clamp(2.4rem,5.6vw,4.1rem)] leading-[1.06] tracking-tight">Your next opportunity deserves a better search.</Heading>
+    <section className={`${WIDTH} grid gap-8 py-16 md:py-28 lg:grid-cols-[1.7fr_1fr] lg:items-end lg:gap-16`}>
+      <Heading level={1} textWrap="balance" className="max-w-[15ch] text-[clamp(2.5rem,7vw,5.25rem)] leading-[1.04] tracking-tight">Your next opportunity deserves a better search.</Heading>
+      <div className="space-y-7 lg:pb-2">
         <Text as="p" display="block" color="secondary" className="max-w-[46ch] text-xl leading-relaxed">Discover relevant engineering roles, prepare tailored applications and keep every opportunity organized in one place.</Text>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4"><Button variant="primary" size="lg" className="min-h-11 px-6" label="Get started" href="/register" /><Link href="/#product" weight="semibold">Explore the platform</Link></div>
       </div>
-      <HeroPreview />
     </section>
 
     <section aria-label="What you get" className="border-t border-border bg-surface"><ul className={`${WIDTH} grid gap-x-8 gap-y-6 py-10 sm:grid-cols-2 lg:grid-cols-5`}>{VALUES.map(v => <li key={v} className="border-l-2 border-accent pl-4"><Text>{v}</Text></li>)}</ul></section>
