@@ -10,6 +10,6 @@ export function PasswordInput({ label, description, value, onChange, autoComplet
   const action = `${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`
   return <InputGroup label={label} description={description} status={error ? { type: 'error', message: error } : undefined}>
     <TextInput label={label} isLabelHidden type={shown ? 'text' : 'password'} autoComplete={autoComplete} hasSpellCheck={false} value={value} onChange={onChange} status={error ? { type: 'error' } : undefined} />
-    <IconButton variant="ghost" label={action} tooltip={action} aria-pressed={shown} icon={shown ? <EyeOff size={18} /> : <Eye size={18} />} onClick={() => setShown(!shown)} />
+    <IconButton variant="secondary" label={action} tooltip={action} aria-pressed={shown} icon={shown ? <EyeOff size={18} /> : <Eye size={18} />} onClick={() => setShown(!shown)} />
   </InputGroup>
 }

@@ -40,17 +40,17 @@ function Viewer({ id }: { id: number }) {
   const navigate = useNavigate(), client = useQueryClient()
   const [src, setSrc] = useState(''), [editing, setEditing] = useState(false), [tab, setTab] = useState('checks')
   const [failed, setFailed] = useState<unknown>(null)
-  useEffect(() => { let url = ''; let live = true; api.blob(`/resumes/${id}/file/pdf`).then(b => { if (live) setSrc(url = URL.createObjectURL(b)) }).catch(setFailed); return () => { live = false; if (url) URL.revokeObjectURL(url) } }, [id])
+  useEffect(() => { let url = ''; let live = true; api.blob(`/resumes/${id}/preview`).then(b => { if (live) setSrc(url = URL.createObjectURL(b)) }).catch(setFailed); return () => { live = false; if (url) URL.revokeObjectURL(url) } }, [id])
   const again = useMutation({ meta: { done: 'New version made' }, mutationFn: () => api.post<Resume>(`/jobs/${meta!.job_id}/resume`, {}), onSuccess: r => { client.invalidateQueries(); navigate(`/app/resumes/${r.id}`) } })
   const info = job.data?.find(r => r.id === id)
   const save = (kind: 'pdf' | 'docx', name: string) => download(`/resumes/${id}/file/${kind}`, `${name}.${kind}`).catch(setFailed)
   return <Loaded query={q} rows={8}>{r => {
     const unsure = r.report.truth.lines.filter(l => l.status !== 'VERIFIED'), covered = r.report.keywords.filter(k => k.used > 0).length
-    return <Page title={info?.title ?? 'Resume'} lead={<>{info?.company}{r.content.track && `. Based on your ${r.content.track} resume`}. <Link href={`/app/jobs/${r.job_id}`}>View the job</Link></>}
+    return <Page title={info?.title ?? 'Resume'} lead={<>{info && `${info.company}. `}{r.content.track && `Based on your ${r.content.track} resume. `}<Link href={`/app/jobs/${r.job_id}`}>View the job</Link></>}
       actions={<><Pick label="Version" hideLabel width={230} value={String(id)} onChange={v => v && navigate(`/app/resumes/${v}`)} options={(job.data ?? [{ ...r }]).map(v => [String(v.id), `Version ${v.version}, ${time(v.created_at)}`] as const)} /><Button label="Build again" isLoading={again.isPending} onClick={() => again.mutate()} /><Button label={editing ? 'Stop editing' : 'Edit'} onClick={() => setEditing(!editing)} /><Button label="Word" onClick={() => save('docx', r.filename)} /><Button variant="primary" label="Download PDF" onClick={() => save('pdf', r.filename)} /></>}>
       <ErrorNote error={again.error || failed} />
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        {editing ? <Edit id={id} content={r.content} onSaved={n => { client.invalidateQueries(); setEditing(false); navigate(`/app/resumes/${n}`) }} /> : src ? <iframe title="Resume preview" src={src + '#toolbar=0&view=FitH'} className="h-[70vh] w-full rounded-lg border border-border bg-surface xl:sticky xl:top-0 xl:h-[calc(100dvh-8rem)]" /> : <HStack justify="center" className="py-20"><Spinner aria-label="Loading the preview" /></HStack>}
+        {editing ? <Edit id={id} content={r.content} onSaved={n => { client.invalidateQueries(); setEditing(false); navigate(`/app/resumes/${n}`) }} /> : src ? <img src={src} alt={`${r.filename}, as it will print`} className="h-auto w-full rounded-lg border border-border bg-surface" /> : <HStack justify="center" className="py-20"><Spinner aria-label="Loading the preview" /></HStack>}
         <VStack gap={4} className="min-w-0">
           <TabList value={tab} onChange={setTab} hasDivider><Tab value="checks" label="Checks" /><Tab value="keywords" label={`Keywords (${covered} of ${r.report.keywords.length})`} /><Tab value="proof" label="Proof" /><Tab value="changes" label="Changes" /></TabList>
           {tab === 'checks' && <Panel title="Checks" flush><List hasDividers>{r.report.checks.map(c => <ListItem key={c.check} align="first-line" startContent={<Icon icon={c.ok ? 'success' : 'error'} size="sm" color={c.ok ? 'success' : 'error'} aria-label={c.ok ? 'Passed' : 'Failed'} />} label={c.check} description={c.detail && <Text type="supporting" color="secondary">{c.detail}</Text>} />)}</List></Panel>}

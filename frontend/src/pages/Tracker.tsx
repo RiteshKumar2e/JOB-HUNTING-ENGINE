@@ -48,13 +48,13 @@ function All() {
         const role = (a: Application) => <Link href={`/app/tracker/${a.id}`} weight="semibold">{a.title}</Link>
         const follow = (a: Application) => (a.follow_up_done ? 'Done' : day(a.follow_up_at) || '–')
         return <DataTable label="Applications" rows={rows} rowKey={a => a.id} sort={sort} onSort={setSort} columns={[
-          { key: 'role', header: 'Role', sortable: true, width: { grow: 3, min: 210 }, cell: a => <VStack gap={0.5}>{role(a)}<Text color="secondary">{a.company}</Text></VStack> },
-          { key: 'status', header: 'Status', sortable: true, width: { grow: 1.3, min: 156 }, cell: a => <Status status={a.status} /> },
+          { key: 'role', header: 'Role', sortable: true, width: { grow: 2.4, min: 210 }, cell: a => <VStack gap={0.5}>{role(a)}<Text color="secondary">{a.company}</Text></VStack> },
+          { key: 'status', header: 'Status', sortable: true, width: { grow: 1.5, min: 150 }, cell: a => <Status status={a.status} /> },
           { key: 'score', header: 'Match', sortable: true, align: 'end', width: 94, cell: a => Math.round(a.score) },
-          { key: 'source', header: 'Source', width: { grow: 1, min: 126 }, cell: a => SOURCE[a.source] },
+          { key: 'source', header: 'Source', width: { grow: 1.2, min: 120 }, cell: a => SOURCE[a.source] },
           { key: 'applied', header: 'Applied', sortable: true, width: 124, cell: a => day(a.applied_at) || '–' },
           { key: 'follow', header: 'Follow up', sortable: true, width: 130, cell: follow },
-          { key: 'recruiter', header: 'Recruiter', width: { grow: 1, min: 110 }, cell: a => a.recruiter || '–' },
+          { key: 'recruiter', header: 'Recruiter', width: { grow: 1.1, min: 110 }, cell: a => a.recruiter || '–' },
           { key: 'resume', header: 'Resume', width: 88, cell: a => a.resume_id ? <Link href={`/app/resumes/${a.resume_id}`}>v{a.resume_version}</Link> : '–' },
         ]} phone={a => ({ label: role(a), description: <VStack gap={1}><Text color="secondary">{a.company}{a.applied_at && `, applied ${day(a.applied_at)}`}</Text><Status status={a.status} />{a.follow_up_at && <Text color="secondary">Follow up: {follow(a)}</Text>}</VStack> })} />
       }}</Loaded></Panel>
