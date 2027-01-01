@@ -9,6 +9,9 @@
 @import '@astryxdesign/core/tailwind-theme.css';
 @import 'tailwindcss/utilities.css' layer(utilities);
 
+/* Named on purpose: a dev server that was already running can otherwise miss new files and drop their classes. */
+@source './**/*.{ts,tsx}';
+
 /* Colours, type and spacing live in theme/jobhunt.ts. Only page-wide behaviour belongs here. */
 @layer base {
   html { color-scheme: light; background: var(--color-background-body); }

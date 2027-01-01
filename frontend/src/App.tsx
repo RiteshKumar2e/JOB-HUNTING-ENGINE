@@ -38,7 +38,7 @@ export default function App() {
   const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<Health>('/health'), refetchInterval: q => (q.state.data?.ok ? false : 8000) })
   const session = useQuery({ queryKey: ['session'], queryFn: () => api.get('/session'), enabled: !!health.data?.ok })
   if (health.isPending) return <HStack justify="center" className="pt-[30vh]"><Spinner aria-label="Connecting" /></HStack>
-  if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
+  if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock hasLanguageLabel={false} language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
   if (!health.data!.ok) return <DatabaseHelp health={health.data!} />
   if (session.error instanceof ApiError && session.error.status === 401) return <Login />
   return <TaskProvider><Shell><Suspense fallback={<Spinner aria-label="Loading" />}><Routes>
@@ -59,7 +59,7 @@ function DatabaseHelp({ health }: { health: Health }) {
     <ErrorNote error={new Error(health.message)} />
     {health.database === 'DATABASE_NOT_CONFIGURED' && <><Text as="p">JobHunt keeps everything in your own Turso database. There’s no local copy, so it can’t start without one.</Text>
       <List listStyle="decimal" density="compact"><ListItem label={<>Create a free database at <Link href="https://app.turso.tech" isExternalLink>app.turso.tech</Link></>} /><ListItem label="Copy its URL and create a token" /><ListItem label="Put both in backend/.env, then restart the backend" /></List>
-      <CodeBlock language="bash" code={'TURSO_DATABASE_URL=libsql://your-database.turso.io\nTURSO_AUTH_TOKEN=your-token'} /></>}
+      <CodeBlock hasLanguageLabel={false} language="bash" code={'TURSO_DATABASE_URL=libsql://your-database.turso.io\nTURSO_AUTH_TOKEN=your-token'} /></>}
     <Text as="p" color="secondary">This page checks again every few seconds.</Text>
   </Gate>
 }
