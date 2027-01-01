@@ -6,13 +6,16 @@ import type { ReactNode } from 'react'
 export interface Column<T> { key: string; header: string; cell: (row: T) => ReactNode; /** fixed pixels, or a share of what is left */ width?: number | { grow: number; min: number }; align?: 'start' | 'center' | 'end'; sortable?: boolean }
 type Row = Record<string, unknown>
 
-/** An Astryx table on wide screens and, when `phone` is given, a stacked list on small ones. */
+const BESIDE = 330 // sidebar and page margins
+
+/** An Astryx table where its columns fit and, when `phone` is given, a stacked list where they don't. */
 export function DataTable<T extends object>({ rows, columns, rowKey, phone, sort, onSort, label }: {
   rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string | number; label: string
   phone?: (row: T) => { label: ReactNode; description?: ReactNode; end?: ReactNode; start?: ReactNode }
   sort?: TableSortState<string>; onSort?: (s: TableSortState<string>) => void
 }) {
-  const small = useMediaQuery('(max-width: 767px)')
+  const needs = columns.reduce((sum, c) => sum + (typeof c.width === 'number' ? c.width : c.width?.min ?? 100), BESIDE)
+  const small = useMediaQuery(`(max-width: ${Math.max(767, needs)}px)`)
   const sorting = useTableSortable<Row, string>({ sort: sort ?? [], onSortChange: onSort ?? (() => {}), allowUnsortedState: false })
   if (small && phone) return <List hasDividers aria-label={label}>{rows.map(r => { const p = phone(r); return <ListItem key={rowKey(r)} align="start" startContent={p.start} label={p.label} description={p.description} endContent={p.end} /> })}</List>
   return <Table<Row> aria-label={label} hasHover verticalAlign="top" data={rows as Row[]} idKey={r => rowKey(r as T)} plugins={onSort ? { sorting } : undefined}

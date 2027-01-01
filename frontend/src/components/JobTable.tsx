@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { api } from '../api'
 import type { Job } from '../types'
 import { DataTable, type Column } from './DataTable'
-import { ago, applicationPath, sentence } from './format'
+import { ago, applicationPath, city, sentence } from './format'
 import { useTasks } from './tasks'
 import { ErrorNote, Flag, Score, Status } from './ui'
 
@@ -33,18 +33,18 @@ export function JobTable({ jobs, empty, numbered, label }: { jobs: Job[]; empty:
   const shortlist = useShortlist()
   if (!jobs.length) return <>{empty}</>
   const tags = (j: Job) => (isStarted(j) || j.flags.length > 0) && <HStack gap={1} wrap="wrap" align="center">{isStarted(j) && <Status status={j.application_status!} />}{j.flags.map(f => <Flag key={f} flag={f} />)}</HStack>
-  const place = (j: Job) => [j.location || 'City not stated', j.work_mode && sentence(j.work_mode)].filter(Boolean).join(', ')
+  const place = (j: Job) => [city(j.location), j.work_mode && sentence(j.work_mode)].filter(Boolean).join(', ')
   const actions = (j: Job) => isStarted(j) ? <Button size="sm" label="Open" href={applicationPath(j.application_id!, j.application_status)} /> : <HStack gap={1} align="center">
     <Button size="sm" label="Prepare" isDisabled={busy || j.flags.includes('SCAM RISK') || j.flags.includes('NEEDS YOU')} onClick={() => prepare([j.id])} />
     <IconButton size="sm" variant="ghost" label={`${j.shortlisted ? 'Remove from shortlist' : 'Shortlist'}: ${j.title}`} tooltip={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={shortlist.isPending} icon={<Icon icon={j.shortlisted ? BookmarkCheck : Bookmark} size="sm" color={j.shortlisted ? 'accent' : 'secondary'} />} onClick={() => shortlist.mutate(j)} />
   </HStack>
   const columns: Column<Job>[] = [
-    ...(numbered ? [{ key: 'number', header: 'No.', width: 56, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
-    { key: 'score', header: 'Match', width: 80, cell: j => <Score bar value={j.score} /> },
-    { key: 'role', header: 'Role', width: { grow: 3, min: 230 }, cell: j => <VStack gap={1}><Link href={`/jobs/${j.id}`} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
-    { key: 'place', header: 'Location', width: { grow: 1.5, min: 140 }, cell: j => <Text maxLines={3}>{place(j)}</Text> },
+    ...(numbered ? [{ key: 'number', header: 'No.', width: 60, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
+    { key: 'score', header: 'Match', width: 84, cell: j => <Score bar value={j.score} /> },
+    { key: 'role', header: 'Role', width: { grow: 3, min: 200 }, cell: j => <VStack gap={1}><Link href={`/jobs/${j.id}`} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
+    { key: 'place', header: 'Location', width: { grow: 1.5, min: 112 }, cell: j => <Text maxLines={3}>{place(j)}</Text> },
     { key: 'posted', header: 'Posted', width: 112, cell: j => ago(j.posted_at) },
-    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 160 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
+    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 130 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
     { key: 'gap', header: 'Missing', width: { grow: 1, min: 110 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
     { key: 'actions', header: 'Actions', width: 136, cell: actions },
   ]

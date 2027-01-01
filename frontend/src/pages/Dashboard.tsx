@@ -8,7 +8,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router-dom'
 import { api } from '../api'
 import { CountBars } from '../components/CountBars'
-import { ago, applicationPath, day, plural, time } from '../components/format'
+import { city, ago, applicationPath, day, plural, time } from '../components/format'
 import { useTasks } from '../components/tasks'
 import { Columns, Empty, ErrorNote, Loaded, Note, Page, Panel, Score, Status } from '../components/ui'
 import type { Dashboard as Data, Job } from '../types'
@@ -26,7 +26,7 @@ const Figure = ({ label, value, note, to }: { label: string; value: number; note
   </RouterLink>
 )
 
-const JobRows = ({ jobs, meta }: { jobs: Job[]; meta: (j: Job) => string }) => <List hasDividers>{jobs.map(j => <ListItem key={j.id} href={`/jobs/${j.id}`} startContent={<Score value={j.score} />} label={<Text weight="semibold">{j.title}</Text>} description={`${j.company}, ${j.location || 'city not stated'}`} endContent={<Text type="supporting" color="secondary">{meta(j)}</Text>} />)}</List>
+const JobRows = ({ jobs, meta }: { jobs: Job[]; meta: (j: Job) => string }) => <List hasDividers>{jobs.map(j => <ListItem key={j.id} href={`/jobs/${j.id}`} startContent={<Score value={j.score} />} label={<Text weight="semibold">{j.title}</Text>} description={`${j.company}, ${city(j.location)}`} endContent={<Text type="supporting" color="secondary">{meta(j)}</Text>} />)}</List>
 
 export default function Dashboard() {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Data>('/dashboard') })

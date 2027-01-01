@@ -9,6 +9,10 @@ export function ago(iso: string | null) {
   return d < 1 ? 'Today' : d === 1 ? 'Yesterday' : d < 60 ? `${d} days ago` : day(iso)
 }
 
+/** A posting's city as it should read: boards send things like "hosur road bangalore , India". */
+export const city = (s: string | null | undefined, missing = 'City not stated') =>
+  (s ?? '').replace(/\s+/g, ' ').replace(/ ,/g, ',').trim().replace(/(^|[\s,/(-])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase()) || missing
+
 export const SOURCE: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters', linkedin: 'LinkedIn alert', naukri: 'Naukri alert', manual: 'Added by you' }
 
 /** Where an application is worked on next, given its status. */

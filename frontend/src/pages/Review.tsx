@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
 import { DataTable } from '../components/DataTable'
-import { day } from '../components/format'
+import { city, day } from '../components/format'
 import { useTasks } from '../components/tasks'
 import { Columns, Empty, ErrorNote, Loaded, Note, Page, Panel, Status, Tag } from '../components/ui'
 import type { Application, CardRow } from '../types'
@@ -36,7 +36,7 @@ function One({ id }: { id: string }) {
   return <Loaded query={q} rows={8}>{a => {
     const r = a.review, unclear = a.submit_attempted_at && a.status === 'READY FOR REVIEW', waiting = a.status === 'READY FOR REVIEW' && !unclear
     const problems = r?.rows.filter(x => x.problem && x.problem !== 'Left for you').length ?? 0, approved = !!a.review_token && read === a.review_token
-    return <Page title={a.title} lead={`Review for ${a.company}${a.location ? `, ${a.location}` : ''}`} actions={waiting && a.window_open && <Button label="Refresh from the form" isLoading={q.isFetching} onClick={() => q.refetch()} />}>
+    return <Page title={a.title} lead={`Review for ${a.company}${a.location ? `, ${city(a.location)}` : ''}`} actions={waiting && a.window_open && <Button label="Refresh from the form" isLoading={q.isFetching} onClick={() => q.refetch()} />}>
       <HStack><Status status={a.status} /></HStack><ErrorNote error={q.error || submit.error || fill.error || resolve.error || mark.error} />
       {a.applied_at && <Note tone="good" title={`Submitted on ${day(a.applied_at)}`}>{a.submitted_via === 'engine' ? `The site said: “${a.confirmation}”` : 'Recorded by you.'} Follow up on {day(a.follow_up_at)}.</Note>}
       {unclear && <Panel title="Did it go through?"><Text as="p">Submit was clicked once, but the site didn’t show a clear confirmation. Check the form window and your email. It won’t be clicked again.</Text><HStack gap={2} wrap="wrap"><Button variant="primary" label="Yes, it was submitted" isDisabled={resolve.isPending} onClick={() => resolve.mutate(true)} /><Button label="No, it wasn’t" isDisabled={resolve.isPending} onClick={() => resolve.mutate(false)} /></HStack></Panel>}

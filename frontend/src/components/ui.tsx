@@ -38,13 +38,16 @@ export function Page({ title, lead, actions, children }: { title: string; lead?:
   </VStack>
 }
 
+// Rows that reach a panel's edges still start and end in line with its heading.
+const EDGES = '[&_.astryx-list-item]:px-4 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
+
 /** A titled region on a white surface. `flush` lets a table or list reach its edges. */
 export const Panel = ({ title, action, flush, children }: { title?: string; action?: ReactNode; flush?: boolean; children: ReactNode }) => (
   <Card padding={0} className="min-w-0 overflow-hidden">
     {title && <HStack justify="between" align="center" gap={3} wrap="wrap" className="min-h-13 border-b border-border px-4 py-2">
       <Heading level={3} accessibilityLevel={2}>{title}</Heading>{action && <HStack gap={2} align="center">{action}</HStack>}
     </HStack>}
-    {flush ? children : <VStack gap={4} className="p-4">{children}</VStack>}
+    {flush ? <div className={EDGES}>{children}</div> : <VStack gap={4} className="p-4">{children}</VStack>}
   </Card>
 )
 

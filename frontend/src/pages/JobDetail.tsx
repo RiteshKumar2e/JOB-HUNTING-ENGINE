@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api'
-import { ago, applicationPath, day, sentence, SOURCE } from '../components/format'
+import { city, ago, applicationPath, day, sentence, SOURCE } from '../components/format'
 import { isStarted, usePrepare, useShortlist } from '../components/JobTable'
 import { Columns, Empty, ErrorNote, Flag, Loaded, Note, Page, Panel, Pick, Status, Tag } from '../components/ui'
 import type { Job } from '../types'
@@ -30,7 +30,7 @@ export default function JobDetail() {
     const p = j.breakdown.parts, started = isStarted(j), sent = started && !['PREPARED', 'NEEDS YOU', 'READY FOR REVIEW'].includes(j.application_status!)
     const editing = text !== null || !j.description
     const skills = ([['Required, and in your profile', p.skills.matched, 'good'], ['Required, missing', p.skills.missing, 'bad'], ['Optional, and in your profile', p.skills.nice_matched, 'good'], ['Optional, missing', p.skills.nice_missing, 'plain']] as const).filter(x => x[1]?.length)
-    return <Page title={j.title} lead={`${j.company}, ${j.location || 'city not stated'}`}
+    return <Page title={j.title} lead={`${j.company}, ${city(j.location)}`}
       actions={<>{started && <Button label="Open application" href={applicationPath(j.application_id!, j.application_status)} />}{!sent && <Button label={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={shortlist.isPending} onClick={() => shortlist.mutate(j)} />}{!sent && <Button variant="primary" label={j.resumes?.length ? 'Prepare again' : 'Prepare application'} isDisabled={busy || !j.description || j.flags.includes('SCAM RISK')} onClick={() => prepare([j.id], track)} />}</>}>
       {(started || j.flags.length > 0 || j.state === 'CLOSED') && <HStack gap={2} align="center" wrap="wrap">{started && <Status status={j.application_status!} />}{j.flags.map(f => <Flag key={f} flag={f} />)}{j.state === 'CLOSED' && <Tag tone="bad" label="Closed" />}</HStack>}
       <ErrorNote error={error || shortlist.error} />
@@ -39,7 +39,7 @@ export default function JobDetail() {
         <VStack gap={5}>
           <Panel title="Job description" action={!editing && <Button size="sm" variant="ghost" label="Edit" onClick={() => setText(j.description!)} />}>
             {editing ? <><TextArea label="Paste the full description" description="The score, resume and answers all come from this text." rows={18} value={text ?? ''} onChange={setText} /><ErrorNote error={save.error} /><HStack gap={2}><Button variant="primary" label="Save and score" isLoading={save.isPending} isDisabled={!text?.trim()} onClick={() => save.mutate(text!)} />{j.description && <Button variant="ghost" label="Cancel" onClick={() => setText(null)} />}</HStack></>
-              : <Text as="p" display="block" wordBreak="break-word" className="max-w-[75ch] leading-relaxed whitespace-pre-line">{j.description}</Text>}
+              : <Description text={j.description!} />}
           </Panel>
         </VStack>
         <VStack gap={5}>
@@ -60,4 +60,15 @@ export default function JobDetail() {
       </Columns>
     </Page>
   }}</Loaded>
+}
+
+/** The posting's own lines as paragraphs, lists and short headings. Always plain text, never its HTML. */
+function Description({ text }: { text: string }) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean)
+  const bullet = (l?: string) => !!l && /^[-•*·]\s/.test(l)
+  return <div className="max-w-[75ch] leading-relaxed wrap-break-word">{lines.map((l, i) => {
+    if (bullet(l)) return <div key={i} className="flex gap-2 pt-1 pl-1"><span aria-hidden className="text-secondary">•</span><span className="min-w-0">{l.slice(1).trim()}</span></div>
+    const heading = i + 1 < lines.length && l.length < 64 && !/[.,;!]$/.test(l) && (l.endsWith(':') || l.endsWith('?') || /^\p{Lu}/u.test(l)) && !/^[^:]{2,30}:\s/.test(l)
+    return <p key={i} className={heading ? 'pt-5 font-semibold first:pt-0' : 'pt-3 first:pt-0'}>{l}</p>
+  })}</div>
 }

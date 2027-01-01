@@ -58,6 +58,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useHotkeys([{ keys: 'ctrl+k', onPress: () => setCommands(true), allowInInputs: true }, { keys: 'meta+k', onPress: () => setCommands(true), allowInInputs: true }])
   const item = (d: Destination) => <SideNavItem key={d.to} label={d.label} icon={d.icon} href={d.to} isSelected={isAt(d, pathname)} endContent={d.to === '/applications' && waiting ? <Badge label={waiting} /> : undefined} />
 
+  const narrow = useMediaQuery('(max-width: 1279px)') // no room for both crumbs beside the search box
+
   return <AppShell variant="section" mobileNav={{ hasToggle: false }} sideNav={
     <SideNav collapsible header={<SideNavHeading heading="JobHunt" headingHref="/" icon={<Mark />} />}>
       <SideNavSection title="Main" isHeaderHidden>{MAIN.map(item)}</SideNavSection>
@@ -70,7 +72,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="hidden min-w-0 flex-1 md:block">
             <Breadcrumbs>
               {section && section.label !== title && <BreadcrumbItem href={section.to}>{section.label}</BreadcrumbItem>}
-              <BreadcrumbItem isCurrent><Text maxLines={1} weight="medium" className="max-w-[40ch]">{title}</Text></BreadcrumbItem>
+              {(!narrow || !section || section.label === title) && <BreadcrumbItem isCurrent><Text maxLines={1} weight="medium" className="max-w-[40ch]">{title}</Text></BreadcrumbItem>}
             </Breadcrumbs>
           </div>
           <JobSearch />
