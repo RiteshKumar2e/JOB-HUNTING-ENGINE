@@ -5,6 +5,7 @@ connection to expire. There is deliberately no local database fallback.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from datetime import datetime, timezone
@@ -94,10 +95,16 @@ class Database:
         if not self._http:
             raise DatabaseError("Turso isn't configured. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in backend/.env "
                                 "and restart the backend.", "DATABASE_NOT_CONFIGURED", 503)
-        try:
-            resp = await self._http.post("/v2/pipeline", json={"requests": [*requests, {"type": "close"}]})
-        except httpx.HTTPError as exc:
-            raise DatabaseError(f"Could not reach Turso ({type(exc).__name__})", "DATABASE_UNREACHABLE", 503) from exc
+        reading = all(r["type"] == "execute" and r["stmt"]["sql"].lstrip()[:6].upper() == "SELECT" for r in requests)
+        for attempt in range(3):
+            try:
+                resp = await self._http.post("/v2/pipeline", json={"requests": [*requests, {"type": "close"}]})
+                break
+            except httpx.HTTPError as exc:
+                # A write is repeated only when it never left this computer, so it can't happen twice.
+                if attempt == 2 or not (reading or isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout))):
+                    raise DatabaseError(f"Could not reach Turso ({type(exc).__name__})", "DATABASE_UNREACHABLE", 503) from exc
+                await asyncio.sleep(0.3 * (attempt + 1))
         if resp.status_code in (401, 403):
             raise DatabaseError("Turso rejected the auth token", "DATABASE_AUTH", 503)
         if resp.status_code != 200:

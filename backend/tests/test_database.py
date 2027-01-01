@@ -68,3 +68,20 @@ async def test_https_only_when_asked(api, settings):
     assert r.status_code == 308 and r.headers["location"].startswith("https://")
     r = await api.get("/api/health", headers={"X-Forwarded-Proto": "https"})
     assert r.status_code == 200 and r.headers["strict-transport-security"]
+
+
+@pytest.mark.parametrize("sql, error, tries", [
+    ("SELECT 1 AS n", httpx.ReadError, 3), ("UPDATE t SET n=1", httpx.ConnectError, 3), ("UPDATE t SET n=1", httpx.ReadError, 1),
+])
+async def test_dropped_connections_are_retried_without_repeating_a_write(sql, error, tries):
+    seen = []
+
+    def drop(request):
+        seen.append(request)
+        raise error("dropped")
+
+    database = Database("https://fake.turso.io", transport=httpx.MockTransport(drop))
+    with pytest.raises(DatabaseError) as caught:
+        await database.execute(sql)
+    assert caught.value.code == "DATABASE_UNREACHABLE" and len(seen) == tries
+    await database.close()

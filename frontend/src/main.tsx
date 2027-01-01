@@ -1,6 +1,7 @@
 import './index.css'
 import '@fontsource-variable/source-sans-3'
 import '@fontsource-variable/source-serif-4'
+import { LayerProvider } from '@astryxdesign/core/Layer'
 import { LinkProvider } from '@astryxdesign/core/Link'
 import { Theme } from '@astryxdesign/core/theme'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -29,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={client}>
       <Theme theme={jobhuntTheme} mode="light">
         <LinkProvider component={RouterLink}>
-          <RouterProvider router={router} />
+          <LayerProvider><RouterProvider router={router} /></LayerProvider>
         </LinkProvider>
       </Theme>
     </QueryClientProvider>

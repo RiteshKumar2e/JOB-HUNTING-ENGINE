@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { day } from '../components/format'
 import { ErrorNote, Fields, ListField, Loaded, Note, OptionalNumber, Page, Panel, Pick, YesNo } from '../components/ui'
+import { useTasks } from '../components/tasks'
 import { UnsavedGuard } from '../components/unsaved'
 import type { Profile, ProfileOut, Track } from '../types'
 
@@ -27,6 +28,7 @@ export default function ProfilePage() {
 
 function Editor({ saved }: { saved: ProfileOut }) {
   const client = useQueryClient()
+  const { watch } = useTasks()
   const [params] = useSearchParams()
   const [p, setP] = useState<Profile>(saved.profile)
   const [tab, setTab] = useState(params.get('tab') ?? 'basics')
@@ -36,7 +38,11 @@ function Editor({ saved }: { saved: ProfileOut }) {
   useEffect(() => { setP(saved.profile) }, [saved.profile])
   const done = (d: ProfileOut) => { client.setQueryData(['profile'], d); client.invalidateQueries({ predicate: x => x.queryKey[0] !== 'profile' }) }
   const save = useMutation({ meta: { done: 'Profile saved' }, mutationFn: () => api.put<ProfileOut>('/profile', p), onSuccess: d => { setNotes([]); done(d) } })
-  const confirm = useMutation({ meta: { done: 'Profile confirmed' }, mutationFn: () => api.post<ProfileOut>('/profile/confirm'), onSuccess: done, onSettled: () => setConfirming(false) })
+  const confirm = useMutation({ meta: { done: 'Profile confirmed' }, mutationFn: () => api.post<ProfileOut>('/profile/confirm'), onSettled: () => setConfirming(false), onSuccess: async d => {
+    done(d)
+    // The first search starts by itself. After that, searching is the user's call.
+    if (!(await api.get<unknown[]>('/searches')).length) watch((await api.post<{ task_id: number }>('/commands', { text: 'RUN' })).task_id)
+  } })
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP(x => ({ ...x, [k]: v }))
   const part = <K extends 'personal' | 'links' | 'preferences' | 'compensation' | 'notice' | 'relocation'>(k: K, v: Partial<Profile[K]>) => setP(x => ({ ...x, [k]: { ...x[k], ...v } }))
   const track = (i: number, v: Partial<Track>) => setP(x => ({ ...x, tracks: x.tracks.map((t, n) => (n === i ? { ...t, ...v } : t)) }))
@@ -91,7 +97,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
       <Simple title="Leadership" items={p.leadership} fields={{ role: 'Role', organisation: 'Organisation', start: 'Start', end: 'End', detail: 'Detail' }} onChange={v => set('leadership', v)} />
       <Panel title="Publications"><Lines label="Publication" value={p.publications} onChange={v => set('publications', v)} /></Panel></>}
 
-    <AlertDialog isOpen={confirming} onOpenChange={setConfirming} title="Is every line true?" description="Resumes and form answers will be built from this profile and sent to employers in your name." cancelLabel="Keep checking" actionLabel="Yes, every line is true" actionVariant="primary" isActionLoading={confirm.isPending} onAction={() => confirm.mutate()} />
+    <AlertDialog isOpen={confirming} onOpenChange={setConfirming} title="Is every line true?" description="Resumes and form answers will be built from this profile and sent to employers in your name. Your first search starts once you confirm." cancelLabel="Keep checking" actionLabel="Yes, every line is true" actionVariant="primary" isActionLoading={confirm.isPending} onAction={() => confirm.mutate()} />
     <AlertDialog isOpen={removing} onOpenChange={setRemoving} title={`Remove the ${t?.name || 'untitled'} resume?`} description="It leaves your profile once you save. Resumes already made for jobs are kept." actionLabel="Remove" onAction={() => { set('tracks', p.tracks.filter((_, n) => n !== ti)); setTab('basics'); setRemoving(false) }} />
     {importing && <Import tracks={p.tracks.map(x => x.name)} dirty={dirty} onClose={() => setImporting(false)} onDone={(profile, warnings, name) => { setP(profile); setNotes(warnings.length ? warnings : ['Everything was recognised.']); setImporting(false); setTab(`track${profile.tracks.findIndex(x => x.name === name)}`) }} />}
   </Page>
