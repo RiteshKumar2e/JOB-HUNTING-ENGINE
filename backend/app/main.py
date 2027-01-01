@@ -11,6 +11,7 @@ from .config import get_settings
 from .db import get_db, set_db
 from .errors import AppError
 from .routers.api import router
+from .routers.auth import router as auth_router
 from .security import guard
 from .services.profile import seed
 from .services.tasks import tasks
@@ -41,7 +42,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="JobHunt Engine", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(BaseHTTPMiddleware, dispatch=guard)
-app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_origin], allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-JobHunt", "X-Access-Token"], expose_headers=["Content-Disposition"])
+app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_origin], allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-JobHunt", "X-Access-Token"], expose_headers=["Content-Disposition"])
+app.include_router(auth_router)
 app.include_router(router)
 
 

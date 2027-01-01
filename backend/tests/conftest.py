@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.db import Database, set_db
 from app.main import app, prepare_database
 from app.schemas import Profile
-from app.services import profile as profiles
+from app.services import auth, profile as profiles
 
 from .hrana import FakeTurso
 
@@ -27,6 +27,7 @@ async def db(monkeypatch, tmp_path):
         for r in await database.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' AND name NOT LIKE 'libsql_%' ORDER BY rowid DESC"):
             await database.execute(f'DROP TABLE "{r["name"]}"')
     set_db(database)
+    auth.forget_cache()
     await prepare_database()
     yield database
     await database.close()
@@ -35,8 +36,15 @@ async def db(monkeypatch, tmp_path):
 
 @pytest.fixture
 async def api(db):
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app, client=("127.0.0.1", 5000)), base_url="http://localhost", headers={"X-JobHunt": "1"}) as client:
+    """Signed in as the owner."""
+    await db.execute("INSERT INTO account (id, name, email, password_hash, created_at, password_changed_at) VALUES (1,'Asha','asha@example.com','00$00','2026-01-01','2026-01-01')")
+    async with visitor() as client:
+        client.cookies.set(auth.COOKIE, await auth.open_session())
         yield client
+
+
+def visitor(ip="127.0.0.1", base="http://localhost") -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app, client=(ip, 5000)), base_url=base, headers={"X-JobHunt": "1"})
 
 
 @pytest.fixture

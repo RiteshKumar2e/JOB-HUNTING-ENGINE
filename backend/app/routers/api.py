@@ -25,17 +25,12 @@ MAX_UPLOAD = 8 * 1024 * 1024
 
 @router.get("/health")
 async def health():
-    out = {"ok": True, "database": "ok", "message": "", "access_token_required": bool(get_settings().app_access_token)}
+    out = {"ok": True, "database": "ok", "message": ""}
     try:
         await get_db().execute("SELECT 1")
     except AppError as exc:
         out.update(ok=False, database=exc.code, message=exc.message)
     return out
-
-
-@router.get("/session")
-async def session():
-    return {"ok": True}
 
 
 # ---- dashboard ----
@@ -550,7 +545,7 @@ async def gmail_callback(state: str = "", code: str = "", error: str = ""):
         await gmail.finish(code, state)
     except AppError as exc:
         result = exc.code
-    return RedirectResponse(f"{get_settings().frontend_origin}/integrations?gmail={result}", 303)
+    return RedirectResponse(f"{get_settings().frontend_origin}/app/integrations?gmail={result}", 303)
 
 
 @router.post("/gmail/disconnect")

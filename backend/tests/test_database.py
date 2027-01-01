@@ -48,6 +48,8 @@ async def test_api_access_rules(api, settings):
     assert (await api.get("/api/profile", headers={"Host": "evil.example"})).status_code == 403
     assert (await api.post("/api/stop", headers={"X-JobHunt": ""})).status_code == 403
     settings(app_access_token="s3cret")
+    assert (await api.get("/api/profile")).status_code == 200
+    api.cookies.clear()
     assert (await api.get("/api/profile")).status_code == 401
     assert (await api.get("/api/profile", headers={"X-Access-Token": "s3cret"})).status_code == 200
     assert (await api.get("/api/health")).status_code == 200

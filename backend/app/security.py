@@ -2,13 +2,14 @@ import hmac
 
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from .config import get_settings
 from .errors import AppError
+from .services import auth
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
-PUBLIC_PATHS = {"/api/health", "/api/gmail/callback"}
+PUBLIC_PATHS = {"/api/health", "/api/gmail/callback", "/api/auth/state", "/api/auth/register", "/api/auth/login", "/api/auth/logout"}
 
 
 def encrypt(text: str) -> str:
@@ -34,12 +35,24 @@ def _fernet() -> Fernet:
 
 
 async def guard(request: Request, call_next):
-    """Access control for a single-user app.
+    """Access control for a single-owner app.
 
-    With APP_ACCESS_TOKEN set, every call needs it. Without it, only requests addressed to
-    this computer are served. Writes always need a custom header, which other websites
-    can't send without a CORS preflight that we refuse.
+    Everything but PUBLIC_PATHS needs the owner's session cookie, or APP_ACCESS_TOKEN in a
+    header for scripts. Without APP_ACCESS_TOKEN only requests addressed to this computer are
+    served, so a stranger can't register first. Writes always need a custom header, which
+    other websites can't send without a CORS preflight that we refuse.
     """
+    https = get_settings().enforce_https
+    if https and request.headers.get("x-forwarded-proto", request.url.scheme) != "https":
+        return RedirectResponse(request.url.replace(scheme="https"), 308)
+    response = await _check(request, call_next)
+    if https:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+async def _check(request: Request, call_next) -> Response:
     path = request.url.path
     if request.method == "OPTIONS" or not path.startswith("/api"):
         return await call_next(request)
@@ -53,9 +66,13 @@ async def guard(request: Request, call_next):
         host = request.url.hostname or ""
         if host not in LOCAL_HOSTS or client not in LOCAL_HOSTS | {"testclient"}:
             return deny(403, "LOCAL_ONLY", "Set APP_ACCESS_TOKEN to use the API from another computer")
-    elif path not in PUBLIC_PATHS:
-        if not hmac.compare_digest(request.headers.get("x-access-token", "").encode(), token.encode()):
-            return deny(401, "ACCESS_TOKEN_REQUIRED", "Access token required")
     if request.method not in ("GET", "HEAD") and request.headers.get("x-jobhunt") != "1":
         return deny(403, "MISSING_HEADER", "X-JobHunt header required")
+    if path not in PUBLIC_PATHS:
+        by_header = bool(token) and hmac.compare_digest(request.headers.get("x-access-token", "").encode(), token.encode())
+        try:
+            if not by_header and not await auth.signed_in(request.cookies.get(auth.COOKIE)):
+                return deny(401, "SIGN_IN", "Sign in to continue")
+        except AppError as exc:
+            return deny(exc.status, exc.code, exc.message)
     return await call_next(request)

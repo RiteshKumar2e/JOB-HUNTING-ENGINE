@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/api/gmail/callback"
+    enforce_https: bool = False
     browser_channel: str = "chrome"
     browser_headless: bool = False
     timezone: str = "Asia/Kolkata"
