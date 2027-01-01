@@ -22,7 +22,7 @@ function Frame({ title, lead, children }: { title: string; lead: string; childre
   const auth = useAuth()
   const [params] = useSearchParams()
   if (auth.data?.signed_in) return <Navigate replace to={safeNext(params.get('next'))} />
-  return <Site><div className="mx-auto max-w-[460px] px-5 py-12 md:py-20"><Card padding={6}><VStack gap={5}>
+  return <Site logoOnly><div className="mx-auto max-w-[460px] px-5 py-12 md:py-20"><Card padding={6}><VStack gap={5}>
     <VStack gap={1}><Heading level={1}>{title}</Heading><Text as="p" color="secondary">{lead}</Text></VStack>
     {auth.error && <Banner status="error" title="JobHunt can’t be reached" description={auth.error.message} endContent={<Button label="Try again" isLoading={auth.isFetching} onClick={() => auth.refetch()} />} />}
     {children}
