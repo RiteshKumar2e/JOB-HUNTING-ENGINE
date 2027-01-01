@@ -6,7 +6,7 @@ from pathlib import Path
 from ..config import BACKEND_DIR
 from ..db import audit, get_db, get_setting, now_iso
 from ..errors import NeedsSetup
-from ..schemas import Profile, ScoringPrefs
+from ..schemas import AutomationPrefs, Profile, ScoringPrefs
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 RESUMES = BACKEND_DIR / "private" / "resumes"
@@ -81,3 +81,7 @@ async def require_confirmed() -> Profile:
 
 async def load_prefs() -> ScoringPrefs:
     return ScoringPrefs.model_validate(await get_setting("scoring", {}))
+
+
+async def load_automation() -> AutomationPrefs:
+    return AutomationPrefs.model_validate(await get_setting("automation", {}))

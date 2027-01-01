@@ -7,7 +7,7 @@ from ..db import audit
 from ..errors import AppError, NeedsSetup
 from . import applications, discovery, tracker
 from .automation import worker
-from .profile import checklist, load_profile, require_confirmed
+from .profile import checklist, load_automation, load_profile, require_confirmed
 from .tasks import Progress, tasks
 
 tasks.on_stop.append(worker.stop)
@@ -65,11 +65,19 @@ async def start_prepare(job_ids: list[int], track: str | None = None) -> int:
     return await tasks.start("PREPARE " + ",".join(map(str, job_ids)), work)
 
 
+async def _allowed(permission: str, action: str) -> None:
+    if not getattr(await load_automation(), permission):
+        raise AppError(f"{action} is switched off in Settings, under Automation", "NOT_PERMITTED", 403)
+
+
 async def start_fill(app_id: int) -> int:
+    await _allowed("fill_forms", "Filling forms")
     return await tasks.start(f"FILL {app_id}", lambda p: applications.fill(app_id, p))
 
 
 async def start_submit(items: list[tuple[int, str | None]], via_command: bool = False) -> int:
+    await _allowed("submit_approved", "Submitting")
+
     async def work(progress: Progress):
         out = []
         for app_id, token in items:

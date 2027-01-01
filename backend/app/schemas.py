@@ -161,6 +161,13 @@ class ProfileView(Profile):
     projects: list[Project] = []
 
 
+class AutomationPrefs(Model):
+    """What the engine may do. Submitting always needs an approved review card as well."""
+    read_gmail: bool = True
+    fill_forms: bool = True
+    submit_approved: bool = True
+
+
 class ScoringPrefs(Model):
     skills: float = Field(40, ge=0, le=100)
     experience: float = Field(20, ge=0, le=100)

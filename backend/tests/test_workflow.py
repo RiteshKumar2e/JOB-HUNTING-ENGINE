@@ -229,3 +229,38 @@ async def test_every_read_page_loads(api, ready):
         r = await api.get(f"/api/{path}")
         assert r.status_code == 200, (path, r.text)
     assert now_iso()
+
+
+async def test_job_filters(api, ready):
+    await add(api, "Alpha", title="ML Engineer", location="Pune", work_mode="hybrid", description="Requirements:\n- 1 to 2 years of experience with Python")
+    await add(api, "Beta", title="Backend Developer", location="Chennai", work_mode="remote", description="Requirements:\n- 6+ years of experience with Python")
+    await add(api, "Gamma", title="Data Engineer", location="100% Remote", description="Requirements:\n- Python")
+
+    async def names(**params):
+        r = await api.get("/api/jobs", params={"sort": "company", **params})
+        assert r.status_code == 200, r.text
+        return [j["company"] for j in r.json()["jobs"]]
+
+    assert await names() == ["Alpha", "Beta", "Gamma"]
+    assert await names(location="pune") == ["Alpha"]
+    assert await names(role="engineer") == ["Alpha", "Gamma"]
+    assert await names(role="engineer", location="pune", work_mode="remote") == []
+    assert await names(work_mode="unstated") == ["Gamma"]
+    assert await names(max_years=2) == ["Alpha", "Gamma"]
+    assert await names(location="100%") == ["Gamma"]  # a % is text, not a wildcard
+    assert (await api.get("/api/jobs", params={"work_mode": "moon"})).status_code == 422
+
+
+async def test_automation_permissions_are_enforced(api, filled):
+    app_id = filled[0] if isinstance(filled, tuple) else filled
+    saved = (await api.put("/api/settings/automation", json={"read_gmail": False, "fill_forms": False, "submit_approved": False})).json()
+    assert saved["fill_forms"] is False
+    for path, body in (("fill", None), ("submit", {"review_token": "x" * 64, "confirm": "SUBMIT"})):
+        r = await api.post(f"/api/applications/{app_id}/{path}", json=body)
+        assert (r.status_code, r.json()["code"]) == (403, "NOT_PERMITTED")
+
+
+async def test_database_status_hides_the_token(api, settings):
+    settings(turso_database_url="libsql://mine.turso.io", turso_auth_token="very-secret")
+    r = await api.get("/api/settings/database")
+    assert r.json()["host"] == "mine.turso.io" and r.json()["counts"]["jobs"] == 0 and "very-secret" not in r.text

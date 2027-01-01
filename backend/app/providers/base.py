@@ -40,7 +40,7 @@ def to_utc(value: str | int | float | None) -> str | None:
             dt = datetime.fromtimestamp(value / 1000, timezone.utc)
         else:
             head, dot, tail = value.replace("Z", "+00:00").partition(".")
-            zone = tail[len(tail.lstrip("0123456789")):] if dot else ""
+            zone = tail.lstrip("0123456789")  # Python 3.10 can't read every fraction length, so drop it
             dt = datetime.fromisoformat(head + zone)
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)

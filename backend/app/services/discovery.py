@@ -9,7 +9,7 @@ from ..providers import PROVIDERS, Posting, ProviderError, http_client
 from ..schemas import Profile, ScoringPrefs
 from .jobs import save_postings
 from .matching import city_matches, company_key, eligible_from_india, title_matches
-from .profile import load_prefs, require_confirmed
+from .profile import load_automation, load_prefs, require_confirmed
 from .scoring import age_days
 from .text import norm, parse_experience
 from .tasks import Progress
@@ -105,7 +105,9 @@ async def run_search(progress: Progress, *, transport=None, company_ids: list[in
                 for j in jobs:
                     j.cancel()
             from . import gmail
-            if await gmail.is_connected():
+            if not (await load_automation()).read_gmail:
+                alerts["note"] = "Reading Gmail is switched off in Settings"
+            elif await gmail.is_connected():
                 try:
                     alerts = await gmail.collect_alerts(progress, http, profile)
                     found += [p for p in alerts.pop("postings") if company_key(p.company) not in skip and title_ok(profile, p.title)]

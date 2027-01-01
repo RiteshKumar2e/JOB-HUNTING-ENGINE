@@ -1,9 +1,18 @@
+import { Button } from '@astryxdesign/core/Button'
+import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { Link } from '@astryxdesign/core/Link'
+import { HStack, VStack } from '@astryxdesign/core/Stack'
+import { Text } from '@astryxdesign/core/Text'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Bookmark, BookmarkCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { api } from '../api'
 import type { Job } from '../types'
+import { DataTable, type Column } from './DataTable'
+import { ago, applicationPath, sentence } from './format'
 import { useTasks } from './tasks'
-import { ago, Button, Empty, ErrorNote, Flag, Score, Status } from './ui'
+import { ErrorNote, Flag, Score, Status } from './ui'
 
 export function usePrepare() {
   const { watch, running } = useTasks()
@@ -16,27 +25,35 @@ export function useShortlist() {
   return useMutation({ mutationFn: (j: Job) => api.patch(`/jobs/${j.id}`, { shortlisted: !j.shortlisted }), onSuccess: () => client.invalidateQueries() })
 }
 
-export function JobTable({ jobs, empty, numbered }: { jobs: Job[]; empty: string; numbered?: boolean }) {
+/** True once an application has moved past the shortlist. */
+export const isStarted = (j: Job) => !!j.application_id && !!j.application_status && !['DISCOVERED', 'SHORTLISTED', 'CLOSED'].includes(j.application_status)
+
+export function JobTable({ jobs, empty, numbered, label }: { jobs: Job[]; empty: ReactNode; numbered?: boolean; label: string }) {
   const { prepare, busy, error } = usePrepare()
   const shortlist = useShortlist()
-  if (!jobs.length) return <Empty>{empty}</Empty>
+  if (!jobs.length) return <>{empty}</>
+  const tags = (j: Job) => (isStarted(j) || j.flags.length > 0) && <HStack gap={1} wrap="wrap" align="center">{isStarted(j) && <Status status={j.application_status!} />}{j.flags.map(f => <Flag key={f} flag={f} />)}</HStack>
+  const place = (j: Job) => [j.location || 'City not stated', j.work_mode && sentence(j.work_mode)].filter(Boolean).join(', ')
+  const actions = (j: Job) => isStarted(j) ? <Button size="sm" label="Open" href={applicationPath(j.application_id!, j.application_status)} /> : <HStack gap={1} align="center">
+    <Button size="sm" label="Prepare" isDisabled={busy || j.flags.includes('SCAM RISK') || j.flags.includes('NEEDS YOU')} onClick={() => prepare([j.id])} />
+    <IconButton size="sm" variant="ghost" label={`${j.shortlisted ? 'Remove from shortlist' : 'Shortlist'}: ${j.title}`} tooltip={j.shortlisted ? 'Remove from shortlist' : 'Shortlist'} isDisabled={shortlist.isPending} icon={<Icon icon={j.shortlisted ? BookmarkCheck : Bookmark} size="sm" color={j.shortlisted ? 'accent' : 'secondary'} />} onClick={() => shortlist.mutate(j)} />
+  </HStack>
+  const columns: Column<Job>[] = [
+    ...(numbered ? [{ key: 'number', header: 'No.', width: 56, cell: (j: Job) => <Text weight="semibold">{j.number}</Text> }] : []),
+    { key: 'score', header: 'Match', width: 80, cell: j => <Score bar value={j.score} /> },
+    { key: 'role', header: 'Role', width: { grow: 3, min: 230 }, cell: j => <VStack gap={1}><Link href={`/jobs/${j.id}`} weight="semibold">{j.title}</Link><Text color="secondary">{j.company}</Text>{tags(j)}</VStack> },
+    { key: 'place', header: 'Location', width: { grow: 1.5, min: 140 }, cell: j => <Text maxLines={3}>{place(j)}</Text> },
+    { key: 'posted', header: 'Posted', width: 112, cell: j => ago(j.posted_at) },
+    { key: 'fit', header: 'Skills you have', width: { grow: 2, min: 160 }, cell: j => <Text color="secondary">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || 'None recognised'}</Text> },
+    { key: 'gap', header: 'Missing', width: { grow: 1, min: 110 }, cell: j => <Text color={j.breakdown.gap ? 'primary' : 'secondary'}>{j.breakdown.gap || 'None'}</Text> },
+    { key: 'actions', header: 'Actions', width: 136, cell: actions },
+  ]
   return <>
-    {(error || shortlist.error) && <div className="p-3"><ErrorNote error={error || shortlist.error} /></div>}
-    <table className="table">
-      <thead><tr>{numbered && <th>No.</th>}<th>Score</th><th>Role</th><th>City</th><th>Posted</th><th>Why it fits</th><th>Gap</th><th><span className="sr-only">Actions</span></th></tr></thead>
-      <tbody>{jobs.map(j => <tr key={j.id}>
-        {numbered && <td className="font-semibold">{j.number}</td>}
-        <td><Score value={j.score} /></td>
-        <td className="min-w-56"><Link className="link font-semibold" to={`/jobs/${j.id}`}>{j.title}</Link><div className="text-soft">{j.company}</div><div className="mt-1 flex flex-wrap gap-1">{j.application_status && !['DISCOVERED'].includes(j.application_status) && <Status status={j.application_status} />}{j.flags.map(f => <Flag key={f} flag={f} />)}</div></td>
-        <td className="max-w-44">{j.location || 'Not stated'}{j.work_mode && <div className="text-soft capitalize">{j.work_mode}</div>}</td>
-        <td className="whitespace-nowrap">{ago(j.posted_at)}</td>
-        <td className="min-w-48 text-soft">{j.breakdown.parts?.skills.matched?.slice(0, 5).join(', ') || j.breakdown.parts?.skills.why}</td>
-        <td className="min-w-32 text-soft">{j.breakdown.gap || 'None'}</td>
-        <td><div className="flex flex-col items-stretch gap-1">
-          {j.application_id && j.application_status && !['DISCOVERED', 'SHORTLISTED', 'CLOSED'].includes(j.application_status)
-            ? <Link className="link text-center whitespace-nowrap" to={j.application_status === 'READY FOR REVIEW' ? `/review/${j.application_id}` : ['PREPARED', 'NEEDS YOU'].includes(j.application_status) ? `/prepare/${j.application_id}` : `/tracker/${j.application_id}`}>Open</Link>
-            : <><Button small disabled={busy || j.flags.includes('SCAM RISK') || j.flags.includes('NEEDS YOU')} onClick={() => prepare([j.id])}>Prepare</Button><Button small kind="quiet" disabled={shortlist.isPending} onClick={() => shortlist.mutate(j)}>{j.shortlisted ? 'Remove' : 'Shortlist'}</Button></>}
-        </div></td>
-      </tr>)}</tbody>
-    </table></>
+    {(error || shortlist.error) && <div className="p-4"><ErrorNote error={error || shortlist.error} /></div>}
+    <DataTable label={label} rows={jobs} rowKey={j => j.id} columns={columns} phone={j => ({
+      start: <Score value={j.score} />,
+      label: <Link href={`/jobs/${j.id}`} weight="semibold">{numbered && `${j.number}. `}{j.title}</Link>,
+      description: <VStack gap={2}><Text color="secondary">{j.company}, {place(j)}. {ago(j.posted_at)}</Text>{j.breakdown.gap && <Text color="secondary">Missing: {j.breakdown.gap}</Text>}{tags(j)}{actions(j)}</VStack>,
+    })} />
+  </>
 }

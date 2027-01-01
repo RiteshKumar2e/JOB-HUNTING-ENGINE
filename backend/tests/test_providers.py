@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from app.providers import PROVIDERS, Posting, ProviderError, http_client
+from app.providers.base import to_utc
 from app.services import discovery
 from app.services.jobs import merge_postings
 from app.services.matching import dedupe_key, eligible_from_india, title_matches
@@ -73,9 +74,14 @@ def test_unreadable_date_stays_unknown():
     assert to_utc("soon") is None and to_utc(None) is None
 
 
+@pytest.mark.parametrize("raw", ["2026-10-08T10:17:58.408Z", "2026-10-08T10:17:58.4+00:00", "2026-10-08T15:47:58.408123+05:30", "2026-10-08T10:17:58Z", 1791454678408])
+def test_every_date_style_the_boards_use_is_read(raw):
+    assert to_utc(raw) == "2026-10-08T10:17:58+00:00"
+
+
 def test_titles_places_and_duplicates():
     assert title_matches("Senior ML Engineer II", ["Machine Learning Engineer"]) == "Machine Learning Engineer"
-    assert title_matches("SDE 2 - Backend", ["Backend Developer"]) is None or True
+    assert title_matches("SDE 2 - Backend", ["Backend Developer"]) == "Backend Developer"
     assert title_matches("Java Developer", ["Python Developer"]) is None
     assert eligible_from_india("Bengaluru", "", False) and eligible_from_india("Remote", "", True)
     assert not eligible_from_india("Remote - US", "", True) and not eligible_from_india("London", "GB", False) and not eligible_from_india("Remote", "United States", True)

@@ -42,6 +42,11 @@ def test_unknown_experience_is_not_guessed(profile):
     assert part["needs_you"] and part["points"] == 10
 
 
+def test_stored_experience_keeps_the_years_asked_for(profile):
+    part = score(profile, description="Requirements:\n- 1 to 3 years of experience with Python")["parts"]["experience"]
+    assert (part["min_years"], part["max_years"], part["max"]) == (1, 3, 20)
+
+
 def test_weights_can_change(profile):
     s = score(profile, ScoringPrefs(skills=100, experience=0, location=0, freshness=0, salary=0))
     assert s["parts"]["skills"]["max"] == 100 and s["score"] == 85

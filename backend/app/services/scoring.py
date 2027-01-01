@@ -52,6 +52,7 @@ def score_skills(p: Profile, description: str) -> dict:
 def score_experience(p: Profile, title: str, description: str) -> dict:
     req = parse_experience(title, description)
     low, high, basis = req["min"], req["max"], req["basis"]
+    req = {"min_years": low, "max_years": high, "basis": basis}  # "max" means points in a stored part
     if low is None:
         return {**req, "ratio": 0.5, "why": "The posting doesn't state an experience range, so half the points"}
     want = f"{_years(low)} or more" if high is None else f"{low:g} to {_years(high)}"

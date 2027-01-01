@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime, timezone
+from time import perf_counter
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, File, Query, Response, UploadFile
 from fastapi.responses import RedirectResponse
@@ -12,7 +14,7 @@ from ..config import get_settings
 from ..db import audit, get_db, get_setting, now_iso, set_setting
 from ..errors import AppError, NotFound
 from ..providers import PROVIDERS, Posting
-from ..schemas import Model, Profile, ScoringPrefs, Url
+from ..schemas import AutomationPrefs, Model, Profile, ScoringPrefs, Url
 from ..services import analytics, answers, applications, commands, discovery, gmail, jobs, manual, profile as profiles, resume_import, resumes, tracker
 from ..services.resume_builder import view_for, track_fit, wanted_skills
 from ..services.tasks import task_out, tasks
@@ -150,12 +152,22 @@ class TextIn(Model):
 
 
 @router.get("/jobs")
-async def list_jobs(q: str = "", flag: str = "", source: str = "", min_score: float = 0, show_old: bool = False, shortlisted: bool = False, sort: Literal["score", "posted", "found", "company"] = "score", limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0):
+async def list_jobs(q: str = "", role: str = "", location: str = "", work_mode: Literal["", "remote", "hybrid", "office", "unstated"] = "", max_years: Annotated[float | None, Query(ge=0, le=40)] = None,
+                    flag: str = "", source: str = "", min_score: float = 0, show_old: bool = False, shortlisted: bool = False, sort: Literal["score", "posted", "found", "company"] = "score", limit: Annotated[int, Query(ge=1, le=200)] = 50, offset: Annotated[int, Query(ge=0)] = 0):
     where, args = ["j.score >= ?"], [min_score]
-    if q:
-        safe = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        where.append("(j.title LIKE ? ESCAPE '\\' OR j.company LIKE ? ESCAPE '\\' OR j.location LIKE ? ESCAPE '\\')")
-        args += [f"%{safe}%"] * 3
+    def like(text: str) -> str:
+        return "%" + text.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+    for text, columns in ((q, ("title", "company", "location")), (role, ("title",)), (location, ("location",))):
+        if text.strip():
+            where.append("(" + " OR ".join(f"j.{c} LIKE ? ESCAPE '\\'" for c in columns) + ")")
+            args += [like(text)] * len(columns)
+    if work_mode:
+        where.append("j.work_mode IS NULL" if work_mode == "unstated" else "j.work_mode = ?")
+        args += [] if work_mode == "unstated" else [work_mode]
+    if max_years is not None:  # jobs that don't state a range stay in, since they may fit
+        where.append("COALESCE(json_extract(j.breakdown, '$.parts.experience.min_years'), 0) <= ?")
+        args.append(max_years)
     if flag:
         where.append("instr(j.flags, ?) > 0")
         args.append(f'"{flag}"')
@@ -609,6 +621,30 @@ async def put_scoring(body: ScoringPrefs):
     await set_setting("scoring", body.model_dump())
     await audit("settings.scoring", "settings")
     return {**body.model_dump(), "rescored": await jobs.rescore()}
+
+
+@router.get("/settings/automation")
+async def get_automation():
+    s = get_settings()
+    return {**(await profiles.load_automation()).model_dump(), "browser": s.browser_channel, "headless": s.browser_headless}
+
+
+@router.put("/settings/automation")
+async def put_automation(body: AutomationPrefs):
+    await set_setting("automation", body.model_dump())
+    await audit("settings.automation", "settings", "", body.model_dump())
+    return await get_automation()
+
+
+@router.get("/settings/database")
+async def database_status():
+    """Connection details that are safe to show. The token never leaves the server."""
+    db, started = get_db(), perf_counter()
+    await db.execute("SELECT 1")
+    latency = round((perf_counter() - started) * 1000)
+    tables = ("jobs", "companies", "applications", "resumes", "answers", "emails")
+    rows = await db.many([("SELECT name, applied_at FROM schema_migrations ORDER BY name", ()), *[(f"SELECT COUNT(*) AS n FROM {t}", ()) for t in tables]])
+    return {"host": urlsplit(get_settings().turso_database_url).hostname, "latency_ms": latency, "migrations": list(rows[0]), "counts": {t: r[0]["n"] for t, r in zip(tables, rows[1:])}}
 
 
 @router.get("/audit")

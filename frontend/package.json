@@ -7,18 +7,25 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "theme": "astryx theme build src/theme/jobhunt.ts",
+    "doctor": "astryx doctor --built ."
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
     "@fontsource-variable/source-sans-3": "^6.0.2",
     "@fontsource-variable/source-serif-4": "^6.0.3",
+    "@stylexjs/stylex": "0.19.2",
     "@tanstack/react-query": "^5.109.0",
+    "lucide-react": "1.98.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.36",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
