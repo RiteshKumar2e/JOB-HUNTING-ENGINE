@@ -20,7 +20,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 3
-        versionName = "2.0.0"
+        versionName = "1.2.0"
     }
     signingConfigs {
         if (signing.isNotEmpty()) create("release") {
