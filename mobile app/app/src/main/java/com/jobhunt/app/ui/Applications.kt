@@ -46,7 +46,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private val GROUPS = listOf("All" to null, "To do" to setOf("SHORTLISTED", "PREPARED", "NEEDS YOU", "READY FOR REVIEW"), "Applied" to setOf("SUBMITTED", "UNDER REVIEW"), "Interviews and offers" to setOf("INTERVIEW", "OFFER"), "Closed" to setOf("REJECTED", "CLOSED"))
+private val GROUPS = listOf("All" to null, "To do" to setOf("SHORTLISTED", "PREPARED", "NEEDS YOU", "READY FOR REVIEW"), "Applied" to setOf("SUBMITTED", "UNDER REVIEW", "ASSESSMENT"), "Interviews and offers" to setOf("INTERVIEW", "OFFER"), "Closed" to setOf("REJECTED", "WITHDRAWN", "CLOSED"))
 
 @Composable fun Applications(go: (String) -> Unit) {
     val app = LocalApp.current
@@ -74,7 +74,7 @@ private val GROUPS = listOf("All" to null, "To do" to setOf("SHORTLISTED", "PREP
     }
 }
 
-private val SENT = setOf("SUBMITTED", "UNDER REVIEW", "INTERVIEW", "REJECTED", "OFFER")
+private val SENT = setOf("SUBMITTED", "UNDER REVIEW", "ASSESSMENT", "INTERVIEW", "REJECTED", "OFFER", "WITHDRAWN")
 
 @Composable fun ApplicationDetail(id: Int, go: (String) -> Unit, back: () -> Unit) {
     val app = LocalApp.current

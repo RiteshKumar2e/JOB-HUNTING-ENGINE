@@ -25,13 +25,15 @@ export interface Application {
 export interface Brief { id: number; job_id: number; company: string; title: string; status: string; applied_at: string | null; follow_up_at: string | null; recruiter: string }
 export interface Overview { applied_this_week: Brief[]; follow_ups_due: Brief[]; upcoming_follow_ups: Brief[]; replies_waiting: Brief[]; interviews: Brief[] }
 export interface Task { id: number; command: string; status: 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED'; log: { at: string; level: string; message: string }[]; result: Dict<any> | null; error: string | null; started_at: string; finished_at: string | null }
-export interface SearchRun { id: number; started_at: string; status: string; summary: { checked?: number; checked_names?: string[]; failed?: { company: string; error: string }[]; matches?: number; new?: number; dropped_old?: number; listed?: number; title_matches?: number; place_matches?: number; alerts?: { emails: number; jobs: number; note: string } } }
+export interface SearchRun { id: number; started_at: string; status: string; summary: { checked?: number; checked_names?: string[]; failed?: { company: string; error: string }[]; matches?: number; new?: number; dropped_old?: number; listed?: number; title_matches?: number; place_matches?: number; closer_titles?: string[]; alerts?: { emails: number; jobs: number; note: string } } }
 export interface Totals { jobs: number; high_match: number; prepared: number; submitted: number; interviews: number; offers: number; rejected: number; reply_rate: number | null; interview_rate: number | null }
 export interface Analytics {
   totals: Totals; funnel: { stage: string; count: number }[]; per_week: { week: string; applications: number }[]; score_bands: { band: string; count: number }[]; jobs_by_source: { name: string; count: number }[]; sent_by_source: { name: string; sent: number; replies: number }[]
   missing_skills: { skill: string; count: number }[]; honest_report: { ready: boolean; message?: string; sent?: number; replies?: number; answered?: string[]; most_missing?: string | null; change?: string }; searches: SearchRun[]
 }
 export interface Check { label: string; done: boolean; blocking: boolean }
+export interface DailyResult { matches: number; new: number; prepared: string[]; needs_you: string[]; filled: string[]; problems: string[] }
+export interface Daily { on: boolean; ready: boolean; next_at: string | null; last: { date: string; attempts: number; status: 'RUNNING' | 'DONE' | 'FAILED' | 'STOPPED' | 'INTERRUPTED'; started_at: string; finished_at: string | null; error: string | null; result: DailyResult | null } | null }
 export interface Dashboard { totals: Totals; funnel: { stage: string; count: number }[]; per_week: Analytics['per_week']; new_today: number; last_search: SearchRun | null; top_jobs: Job[]; needs_you: { id: number; job_id: number; status: string; company: string; title: string }[]; tracker: Overview; setup: { confirmed: boolean; checklist: Check[] }; prepared_today: number; daily_limit: number }
 export interface Experience { kind: string; title: string; company: string; location: string; about: string; start: string; end: string; bullets: string[] }
 export interface Project { name: string; date: string; tech: string[]; links: string[]; bullets: string[] }

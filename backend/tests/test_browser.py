@@ -77,7 +77,7 @@ async def start(chrome, site, path, app_id):
 async def tick(chrome, app_id):
     """What the user does in the window."""
     async def go():
-        await chrome.sessions[app_id].page.check("#ok")
+        await chrome.sessions[0, app_id].page.check("#ok")
     await chrome.call(go())
 
 

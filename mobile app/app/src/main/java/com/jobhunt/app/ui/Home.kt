@@ -41,8 +41,10 @@ import com.jobhunt.app.R
 import com.jobhunt.app.data.Api
 import com.jobhunt.app.data.Brief
 import com.jobhunt.app.data.Connection
+import com.jobhunt.app.data.Daily
 import com.jobhunt.app.data.Dashboard
 import com.jobhunt.app.data.day
+import com.jobhunt.app.data.moment
 
 private val TABS = listOf(Triple("overview", "Overview", R.drawable.ic_layout_dashboard), Triple("jobs", "Jobs", R.drawable.ic_briefcase), Triple("applications", "Applications", R.drawable.ic_clipboard_list), Triple("profile", "Profile", R.drawable.ic_user_round))
 
@@ -111,6 +113,7 @@ private val TABS = listOf(Triple("overview", "Overview", R.drawable.ic_layout_da
                     Quiet(d.lastSearch?.let { "Last search ${day(it.startedAt)}" } ?: "No search yet")
                 }
             }
+            item { DailyPanel() }
             briefs("Waiting for you", d.needsYou, go) { it.company }
             briefs("Follow up now", d.tracker.followUpsDue, go) { "${it.company}, due ${day(it.followUpAt)}" }
             briefs("Interviews", d.tracker.interviews, go) { it.company }
@@ -121,6 +124,18 @@ private val TABS = listOf(Triple("overview", "Overview", R.drawable.ic_layout_da
                 }
             }
         }
+    }
+}
+
+/** What the computer does by itself each day. Left out when the computer runs a version without it. */
+@Composable private fun DailyPanel() {
+    val app = LocalApp.current
+    val d = load { app.api.get<Daily>("/daily") }.value ?: return
+    val last = d.last?.takeIf { it.status != "RUNNING" }
+    Panel("Daily run", action = { Plain("Run now", d.ready && app.task == null && !app.working) { app.daily() } }) {
+        Text(when { !d.on -> "Switched off on your computer."; !d.ready -> "Starts once you confirm your profile."; else -> "Next: ${moment(d.nextAt)}. It finds jobs, prepares the best ones and fills their forms. You press Submit on your computer." })
+        last?.let { r -> Quiet("Last run ${moment(r.startedAt)}: " + (r.result?.let { "${it.new} new, ${it.prepared.size} prepared, ${it.filled.size} filled." } ?: "${r.error.orEmpty()}.")) }
+        last?.result?.problems?.take(3)?.forEach { Quiet(it) }
     }
 }
 

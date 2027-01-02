@@ -11,7 +11,7 @@ from .matching import dedupe_key
 from .profile import load_prefs, load_profile
 from .scoring import score_job
 
-APPLIED = {"SUBMITTED", "UNDER REVIEW", "INTERVIEW", "REJECTED", "OFFER"}
+APPLIED = {"SUBMITTED", "UNDER REVIEW", "ASSESSMENT", "INTERVIEW", "REJECTED", "OFFER", "WITHDRAWN"}
 LIST_COLUMNS = "j.id,j.source,j.company,j.title,j.location,j.work_mode,j.salary,j.posted_at,j.url,j.apply_url,j.route,j.state,j.shortlisted,j.score,j.breakdown,j.flags,j.search_id,j.first_seen_at,j.last_seen_at"
 
 

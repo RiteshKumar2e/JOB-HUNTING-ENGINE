@@ -59,6 +59,8 @@ async def _check(request: Request, call_next) -> Response:
     def deny(status: int, code: str, message: str):
         return JSONResponse({"code": code, "message": message}, status)
 
+    if get_settings().multi_user:
+        return await _check_account(request, call_next, deny)
     local = (request.url.hostname or "") in LOCAL_HOSTS and (request.client.host if request.client else "") in LOCAL_HOSTS | {"testclient"}
     owner, sent = get_settings().app_access_token, request.headers.get("x-access-token", "")
     allowed = hmac.compare_digest(sent.encode(), owner.encode()) if owner else local
@@ -75,3 +77,31 @@ async def _check(request: Request, call_next) -> Response:
     if request.method not in ("GET", "HEAD") and request.headers.get("x-jobhunt") != "1":
         return deny(403, "MISSING_HEADER", "X-JobHunt header required")
     return await call_next(request)
+
+
+COOKIE = "jobhunt_session"
+OPEN = {"/api/health", "/api/auth/register", "/api/auth/login", "/api/auth/verify", "/api/auth/forgot", "/api/auth/reset"}
+NOT_FROM_PHONE = ("/api/phone", "/api/auth", "/api/account", "/api/admin")
+
+
+async def _check_account(request: Request, call_next, deny) -> Response:
+    """With accounts, every call belongs to somebody, and runs with only that person's database in reach."""
+    from . import tenant
+    from .services import accounts
+    path = request.url.path
+    if request.method not in ("GET", "HEAD") and request.headers.get("x-jobhunt") != "1":
+        return deny(403, "MISSING_HEADER", "X-JobHunt header required")
+    if path in OPEN:
+        return await call_next(request)
+    try:
+        code = request.headers.get("x-access-token", "")
+        if code and path.startswith(NOT_FROM_PHONE):
+            return deny(403, "NOT_FROM_PHONE", "Do this on the website")
+        row = await accounts.from_phone(code) if code else await accounts.from_session(request.cookies.get(COOKIE, ""))
+        if path.startswith("/api/admin") and not accounts.is_admin(row["email"]):
+            return deny(404, "NOT_FOUND", "Not found")
+        mine = await accounts.open_tenant(row)
+    except AppError as exc:
+        return deny(exc.status, exc.code, exc.message)
+    with tenant.acting_as(mine):
+        return await call_next(request)

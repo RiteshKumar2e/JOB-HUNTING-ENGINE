@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -10,15 +11,21 @@ from starlette.responses import JSONResponse
 from .config import get_settings
 from .db import get_db, set_db
 from .errors import AppError
+from .routers.accounts import router as accounts_router
 from .routers.api import router
 from .security import guard
+from .services import accounts, daily
 from .services.profile import seed
+from .services.automation import worker
 from .services.tasks import tasks
 
 log = logging.getLogger("jobhunt")
 
 
 async def prepare_database() -> None:
+    if get_settings().multi_user:
+        await accounts.setup()
+        return
     applied = await get_db().migrate()
     if applied:
         log.info("applied migrations: %s", ", ".join(applied))
@@ -33,16 +40,28 @@ async def lifespan(_: FastAPI):
     except AppError as exc:
         # Start anyway, so the web app can explain what to configure. Every data call returns the same error.
         log.error("Database not ready: %s", exc.message)
+    daily.cut_short = ""
+    clock = asyncio.create_task(daily.loop())
     yield
-    await tasks.stop_all()
-    await get_db().close()
-    set_db(None)
+    daily.cut_short = "The backend was closed"
+    clock.cancel()
+    for _, task in list(tasks.running.values()):
+        task.cancel()
+    await worker.shutdown()
+    if tasks.running:
+        await asyncio.wait([t for _, t in tasks.running.values()], timeout=10)
+    if get_settings().multi_user:
+        await accounts.close()
+    else:
+        await get_db().close()
+        set_db(None)
 
 
 app = FastAPI(title="JobHunt Engine", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(BaseHTTPMiddleware, dispatch=guard)
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_origin], allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-JobHunt", "X-Access-Token"], expose_headers=["Content-Disposition"])
 app.include_router(router)
+app.include_router(accounts_router)
 
 
 @app.exception_handler(AppError)

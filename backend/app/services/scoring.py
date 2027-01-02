@@ -31,6 +31,11 @@ def _years(y: float) -> str:
     return f"{y:g} year" + ("" if y == 1 else "s")
 
 
+def _mine(years: float) -> str:
+    months = round(years * 12)
+    return f"{months} month" + ("" if months == 1 else "s") if 0 < months < 12 else _years(round(years, 1))
+
+
 def score_skills(p: Profile, description: str) -> dict:
     must_text, nice_text = split_requirements(description)
     have = find_skills(profile_text(p))
@@ -62,11 +67,11 @@ def score_experience(p: Profile, title: str, description: str) -> dict:
     gap = low - mine
     if gap > 0:
         ratio = 0.5 if gap <= 1 else 0.2 if gap <= 2 else 0.0
-        why = f"Asks for {want}; you have {mine:g}. Short by {gap:g}"
+        why = f"Asks for {want}; you have {_mine(mine)}. Short by {_mine(gap)}"
     elif high is not None and mine > high + 0.5:
-        ratio, why = max(0.3, 1 - 0.25 * (mine - high)), f"Asks for {want}; you have {mine:g}, which is above the range"
+        ratio, why = max(0.3, 1 - 0.25 * (mine - high)), f"Asks for {want}; you have {_mine(mine)}, which is above the range"
     else:
-        ratio, why = 1.0, f"Asks for {want}; you have {mine:g}"
+        ratio, why = 1.0, f"Asks for {want}; you have {_mine(mine)}"
     return {**req, "ratio": ratio, "why": f"{why} ({basis})"}
 
 
@@ -127,7 +132,9 @@ def score_job(p: Profile, prefs: ScoringPrefs, job: dict, *, applied: bool = Fal
     age = parts["freshness"]["age_days"]
     if age is not None and age > prefs.max_age_days:
         flags.append("OLD")
-    if len(parts["skills"]["missing"]) == 1:
+    asks = parts["experience"].get("min_years")
+    short = asks is not None and p.total_experience_months is not None and 0 < asks - p.total_experience_months / 12 <= 1
+    if len(parts["skills"]["missing"]) == 1 or short:
         flags.append("STRETCH")
     scam = scam_signals(desc)
     if scam:

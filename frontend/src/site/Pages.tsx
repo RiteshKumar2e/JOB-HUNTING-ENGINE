@@ -3,6 +3,7 @@ import { CodeBlock } from '@astryxdesign/core/CodeBlock'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Link } from '@astryxdesign/core/Link'
 import type { ReactNode } from 'react'
+import { useHealth } from '../accounts'
 import { hasAnalytics } from './consent'
 import { usePageMeta } from './meta'
 import { REPO, Site } from './Site'
@@ -25,13 +26,15 @@ export function Docs() {
 }
 
 export function Privacy() {
+  const accounts = !!useHealth().data?.accounts
   usePageMeta('Privacy policy | JobHunt', 'What JobHunt stores, where it goes, and how to remove it.')
   return <Article title="Privacy policy">
     <p>JobHunt is software that you run yourself. The person who runs an installation controls its data. The project’s authors don’t receive it.</p>
     <H>What is stored</H><ul><li>Your profile, resumes, saved answers, jobs, applications and notes</li><li>If you connect Gmail: an encrypted access token, and the job alerts and recruiter messages it reads</li></ul><p>All of it is kept in the Turso database set up for this installation.</p>
     <H>Where data is sent</H><ul><li>To Turso, which hosts the database</li><li>To job boards, which are asked for their public postings. Your profile isn’t included.</li><li>To an employer’s form, when you ask JobHunt to fill it. It is submitted only after you approve it.</li><li>To Google, if you connect Gmail</li></ul>
     <H>Gmail</H><p>JobHunt reads job alerts and replies from recruiters. Saving drafts is a separate permission. It has no function that sends mail. You can disconnect it in Integrations, or in your Google account.</p>
-    <H>Cookies</H><p>{hasAnalytics ? 'JobHunt itself sets no cookies. If you allow it, Google Analytics counts visits to the public pages and uses its own. It never runs in the dashboard, and you can change your choice from the page footer.' : 'JobHunt sets no cookies, and has no analytics or advertising.'}</p>
+    <H>Cookies</H><p>{accounts ? 'A sign-in cookie is set when you sign in, and removed when you sign out.' : 'JobHunt itself sets no cookies.'} {hasAnalytics ? 'If you allow it, Google Analytics counts visits to the public pages and uses its own. It never runs in the dashboard, and you can change your choice from the page footer.' : 'There is no analytics or advertising.'}</p>
+    {accounts && <><H>Accounts on this site</H><p>Each account has a database of its own, which other accounts can’t reach. The site keeps your name, email address, a scrambled form of your password and the devices you’re signed in on. One necessary cookie keeps you signed in. In Settings, Account you can download everything or delete your account and its database. The people who run the site see counts only.</p></>}
     <H>Removing your data</H><p>Delete the Turso database to remove everything that JobHunt stored. Anything you submitted to an employer is held by that employer.</p>
   </Article>
 }

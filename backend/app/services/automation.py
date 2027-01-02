@@ -24,6 +24,7 @@ from urllib.parse import urlparse
 
 from ..config import get_settings
 from ..errors import AppError
+from ..tenant import account_id
 from .forms import match_option
 from .matching import company_key, title_tokens
 from .text import norm, scam_signals
@@ -48,6 +49,8 @@ class Paused(AppError):
     """The user has something to do in the window, then continues."""
 
     def __init__(self, message: str, **extra):
+        if get_settings().multi_user:  # nobody can reach the server's window
+            message = "This form needs something only you can do on its page, such as a CAPTCHA or signing in. Open the posting and use the Paste Pack."
         super().__init__(message, "PAUSED", 409, **extra)
 
 
@@ -58,7 +61,7 @@ class BrowserWorker:
     def __init__(self) -> None:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._pw = self._browser = None
-        self.sessions: dict[int, Session] = {}
+        self.sessions: dict[tuple[int, int], Session] = {}  # (account, application)
         self._lock = threading.Lock()
 
     async def call(self, coro: Coroutine) -> Any:
@@ -75,7 +78,7 @@ class BrowserWorker:
         s = get_settings()
         self._pw = self._pw or await async_playwright().start()
         try:
-            self._browser = await self._pw.chromium.launch(channel=None if s.browser_channel == "chromium" else s.browser_channel, headless=s.browser_headless if headless is None else headless)
+            self._browser = await self._pw.chromium.launch(channel=None if s.browser_channel == "chromium" else s.browser_channel, headless=s.headless if headless is None else headless)
         except Error as exc:
             raise AppError(f"Couldn't start the browser “{s.browser_channel}”. Check BROWSER_CHANNEL in backend/.env.", "BROWSER_UNAVAILABLE", 503) from exc
         return self._browser
@@ -95,29 +98,44 @@ class BrowserWorker:
         return await self.call(self._submit(app_id, token, resume_id))
 
     async def close(self, app_id: int) -> None:
-        if app_id in self.sessions:
+        if (account_id(), app_id) in self.sessions:
             await self.call(self._close(app_id))
 
     async def stop(self) -> None:
         if self._loop:
             await self.call(self._stop())
 
+    async def shutdown(self) -> None:
+        """The backend is closing: give up every form that is being filled."""
+        if self._loop:
+            for owner, app_id in [k for k, s in self.sessions.items() if s.busy]:
+                s = self.sessions.pop((owner, app_id))
+                try:
+                    await self.call(s.context.close())
+                except Exception:
+                    pass
+
+    async def forget(self) -> None:
+        """Closes every form of this account."""
+        if self._loop:
+            await self.call(self._stop(everything=True))
+
     def is_open(self, app_id: int) -> bool:
-        s = self.sessions.get(app_id)
+        s = self.sessions.get((account_id(), app_id))
         return bool(s) and not s.page.is_closed()
 
     # ---- inside the browser thread ----
 
     async def _close(self, app_id: int) -> None:
-        s = self.sessions.pop(app_id, None)
+        s = self.sessions.pop((account_id(), app_id), None)
         if s:
             try:
                 await s.context.close()
             except Exception:
                 pass  # the user already closed the window
 
-    async def _stop(self) -> None:
-        for app_id in [k for k, s in self.sessions.items() if s.busy]:
+    async def _stop(self, everything: bool = False) -> None:
+        for app_id in [a for (owner, a), s in self.sessions.items() if owner == account_id() and (s.busy or everything)]:
             await self._close(app_id)
 
     async def _goto(self, page, url: str) -> dict:
@@ -163,14 +181,14 @@ class BrowserWorker:
     async def _fill(self, app_id: int, job: dict, prepared: list[dict], resume: tuple[str, bytes]) -> dict:
         resuming = self.is_open(app_id)
         if resuming:
-            s = self.sessions[app_id]
+            s = self.sessions[account_id(), app_id]
             s.busy = True
             state = await self._settled(s.page)
         else:
             await self._close(app_id)
             browser = await self._open()
-            context = await browser.new_context(no_viewport=not get_settings().browser_headless)
-            s = self.sessions[app_id] = Session(await context.new_page(), context)
+            context = await browser.new_context(no_viewport=not get_settings().headless)
+            s = self.sessions[account_id(), app_id] = Session(await context.new_page(), context)
         keep = False
         try:
             if not resuming:
@@ -290,7 +308,7 @@ class BrowserWorker:
     async def _snapshot(self, app_id: int) -> dict:
         if not self.is_open(app_id):
             raise AppError("The form window isn't open any more. Run FILL again.", "NO_SESSION", 409)
-        s = self.sessions[app_id]
+        s = self.sessions[account_id(), app_id]
         return self._card(await self._settled(s.page), s.fields)
 
     async def _submit(self, app_id: int, token: str, resume_id: int) -> dict:
@@ -298,7 +316,7 @@ class BrowserWorker:
         card = await self._snapshot(app_id)
         if card_token(app_id, resume_id, card) != token:
             return {"outcome": "CHANGED", "card": card}
-        s = self.sessions[app_id]
+        s = self.sessions[account_id(), app_id]
         state = await s.page.evaluate(SCRIPT)
         buttons = [b for b in state["buttons"] if SUBMIT.match(b["text"])]
         if len(buttons) != 1:

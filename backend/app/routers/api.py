@@ -16,7 +16,7 @@ from ..db import audit, get_db, get_setting, now_iso, set_setting
 from ..errors import AppError, NotFound
 from ..providers import PROVIDERS, Posting
 from ..schemas import AutomationPrefs, Model, Profile, ScoringPrefs, Url
-from ..services import analytics, answers, applications, commands, discovery, gmail, jobs, manual, phone, profile as profiles, resume_import, resumes, tracker
+from ..services import accounts, analytics, answers, applications, commands, daily, discovery, exports, gmail, jobs, manual, phone, profile as profiles, resume_import, resumes, tracker
 from ..services.resume_render import pdf_picture
 from ..services.resume_builder import view_for, track_fit, wanted_skills
 from ..services.tasks import task_out, tasks
@@ -27,9 +27,10 @@ MAX_UPLOAD = 8 * 1024 * 1024
 
 @router.get("/health")
 async def health():
-    out = {"ok": True, "database": "ok", "message": ""}
+    multi = get_settings().multi_user
+    out = {"ok": True, "database": "ok", "message": "", "accounts": multi}
     try:
-        await get_db().execute("SELECT 1")
+        await (accounts.control() if multi else get_db()).execute("SELECT 1")
     except AppError as exc:
         out.update(ok=False, database=exc.code, message=exc.message)
     return out
@@ -646,6 +647,23 @@ async def put_automation(body: AutomationPrefs):
     return await get_automation()
 
 
+@router.get("/daily")
+async def daily_status():
+    return await daily.status()
+
+
+@router.post("/daily/start", status_code=202)
+async def daily_start():
+    await profiles.require_confirmed()
+    return {"task_id": await daily.start()}
+
+
+@router.get("/export/{name}")
+async def export_file(name: Literal["tracker.xlsx", "master_profile.md", "answer_bank.md"]):
+    data, kind = await exports.file(name)
+    return Response(data, media_type=kind, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
 # ---- phone ----
 
 def _port(request: Request) -> int:
@@ -676,7 +694,7 @@ async def database_status():
     latency = round((perf_counter() - started) * 1000)
     tables = ("jobs", "companies", "applications", "resumes", "answers", "emails")
     rows = await db.many([("SELECT name, applied_at FROM schema_migrations ORDER BY name", ()), *[(f"SELECT COUNT(*) AS n FROM {t}", ()) for t in tables]])
-    return {"host": urlsplit(get_settings().turso_database_url).hostname, "latency_ms": latency, "migrations": list(rows[0]), "counts": {t: r[0]["n"] for t, r in zip(tables, rows[1:])}}
+    return {"host": "Your own database" if get_settings().multi_user else urlsplit(get_settings().turso_database_url).hostname, "latency_ms": latency, "migrations": list(rows[0]), "counts": {t: r[0]["n"] for t, r in zip(tables, rows[1:])}}
 
 
 @router.get("/audit")

@@ -51,6 +51,8 @@ class AppState(val api: Api, private val context: Context, private val scope: Co
 
     fun search() = run { watch(api.send<TaskRef>("POST", "/commands", buildJsonObject { put("text", "RUN") }).taskId) }
 
+    fun daily() = run { watch(api.send<TaskRef>("POST", "/daily/start", buildJsonObject {}).taskId) }
+
     /** Searches and preparing go on at the computer. Follow one until it ends. */
     fun watch(id: Int?) {
         if (id == null) return

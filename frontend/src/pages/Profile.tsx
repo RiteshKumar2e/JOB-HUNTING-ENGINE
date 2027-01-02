@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Upload } from 'lucide-react'
 import { api } from '../api'
+import { SaveFile } from '../components/SaveFile'
 import { day } from '../components/format'
 import { ErrorNote, Fields, ListField, Loaded, Note, OptionalNumber, Page, Panel, Pick, RemoveIcon, YesNo } from '../components/ui'
 import { useTasks } from '../components/tasks'
@@ -32,7 +33,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
   const { watch } = useTasks()
   const [params] = useSearchParams()
   const [p, setP] = useState<Profile>(saved.profile)
-  const [tab, setTab] = useState(params.get('tab') ?? 'basics')
+  const [tab, setTab] = useState(['basics', 'jobs', 'shared'].includes(params.get('tab') ?? '') ? params.get('tab')! : 'basics')
   const [importing, setImporting] = useState<string | null>(null), [removing, setRemoving] = useState(false), [confirming, setConfirming] = useState(false)
   const [notes, setNotes] = useState<string[]>([])
   const dirty = JSON.stringify(p) !== JSON.stringify(saved.profile)
@@ -50,7 +51,7 @@ function Editor({ saved }: { saved: ProfileOut }) {
   const missing = saved.checklist.filter(c => !c.done)
   const ti = tab.startsWith('track') ? Number(tab.slice(5)) : -1, t = p.tracks[ti]
   return <Page title="Master Profile" lead="The only source of facts for resumes, answers and scores. Anything not written here is never claimed."
-    actions={<><Button label="Upload resume" icon={<Upload size={16} aria-hidden />} onClick={() => setImporting('')} /><Button variant={dirty ? 'primary' : 'secondary'} label={dirty ? 'Save changes' : 'Saved'} isDisabled={!dirty} isLoading={save.isPending} onClick={() => save.mutate()} /></>}>
+    actions={<><SaveFile name="master_profile.md" label="Download" /><Button label="Upload resume" icon={<Upload size={16} aria-hidden />} onClick={() => setImporting('')} /><Button variant={dirty ? 'primary' : 'secondary'} label={dirty ? 'Save changes' : 'Saved'} isDisabled={!dirty} isLoading={save.isPending} onClick={() => save.mutate()} /></>}>
     <UnsavedGuard active={dirty} />
     {notes.length > 0 && <Note title="Imported, but not saved yet. Check it, then save.">{notes.map(n => <Text as="p" display="block" color="inherit" key={n}>{n}</Text>)}</Note>}
     <ErrorNote error={save.error || confirm.error} />

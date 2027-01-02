@@ -8,13 +8,16 @@ import { StatusDot } from '@astryxdesign/core/StatusDot'
 import { Switch } from '@astryxdesign/core/Switch'
 import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Text } from '@astryxdesign/core/Text'
+import { TimeInput, type TimeInputProps } from '@astryxdesign/core/TimeInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useHealth } from '../accounts'
 import { api } from '../api'
 import { day, plural, time } from '../components/format'
 import { Empty, ErrorNote, Fields, Loaded, Page, Panel } from '../components/ui'
 import type { ProfileOut } from '../types'
+import { Account } from './Account'
 import { Phone } from './Phone'
 import { GmailPanel } from './Integrations'
 
@@ -32,10 +35,10 @@ export function describe(a: Activity) {
 const TABS = { search: 'Job search', automation: 'Automation', connections: 'Connections', phone: 'Phone', activity: 'Activity' }
 export default function Settings() {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') ?? 'search'
+  const tab = params.get('tab') ?? 'search', accounts = useHealth().data?.accounts
   return <Page title="Settings">
-    <TabList value={tab} onChange={t => setParams({ tab: t }, { replace: true })} hasDivider>{Object.entries(TABS).map(([k, l]) => <Tab key={k} value={k} label={l} />)}</TabList>
-    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'phone' && <Phone />}{tab === 'activity' && <Log />}
+    <TabList value={tab} onChange={t => setParams({ tab: t }, { replace: true })} hasDivider>{Object.entries(TABS).map(([k, l]) => <Tab key={k} value={k} label={l} />)}{accounts && <Tab value="account" label="Account" />}</TabList>
+    {tab === 'search' && <><Preferences /><Scoring /></>}{tab === 'automation' && <Automation />}{tab === 'connections' && <><Database /><GmailPanel /></>}{tab === 'phone' && <Phone />}{tab === 'activity' && <Log />}{tab === 'account' && accounts && <Account />}
   </Page>
 }
 
@@ -70,16 +73,33 @@ function ScoringForm({ saved }: { saved: Prefs }) {
   </VStack>
 }
 
-interface Permissions { read_gmail: boolean; fill_forms: boolean; submit_approved: boolean; browser: string; headless: boolean }
+type ISOTimeString = NonNullable<TimeInputProps['value']>
+interface Rules { read_gmail: boolean; fill_forms: boolean; submit_approved: boolean; daily_run: boolean; daily_time: string; auto_prepare: boolean; auto_min_score: number; auto_fill: boolean }
+interface Permissions extends Rules { browser: string; headless: boolean }
 const PERMISSIONS = [['read_gmail', 'Read Gmail during searches', 'Job alerts from LinkedIn and Naukri, once Gmail is connected.'], ['fill_forms', 'Fill application forms', 'Opens the employer’s form in a browser window and stops before Submit.'], ['submit_approved', 'Submit forms I approve', 'Clicks Submit once, only after you’ve read the review and confirmed it.']] as const
 const NEVER = ['Submit without your approval', 'Accept legal declarations or consent boxes', 'Solve a CAPTCHA, or enter a password or OTP', 'Give bank or government ID details, or pay a fee', 'Send an email or message']
 
 function Automation() {
   const client = useQueryClient()
   const q = useQuery({ queryKey: ['automation'], queryFn: () => api.get<Permissions>('/settings/automation') })
-  const save = useMutation({ meta: { done: 'Saved' }, mutationFn: ({ read_gmail, fill_forms, submit_approved }: Permissions) => api.put<Permissions>('/settings/automation', { read_gmail, fill_forms, submit_approved }), onSuccess: d => client.setQueryData(['automation'], d) })
-  return <><Panel title="What JobHunt may do"><ErrorNote error={save.error} /><Loaded query={q}>{p => <VStack gap={5} className="max-w-[75ch]">{PERMISSIONS.map(([k, l, d]) => <Switch key={k} label={l} description={d} labelPosition="start" labelSpacing="spread" width="100%" value={p[k]} isDisabled={save.isPending} onChange={on => save.mutate({ ...p, [k]: on })} />)}<Text color="secondary">Forms open in {p.browser === 'chrome' ? 'Chrome' : p.browser}{p.headless ? ', without a visible window' : ', in a window you can watch'}.</Text></VStack>}</Loaded></Panel>
+  const save = useMutation({ meta: { done: 'Saved' }, mutationFn: ({ browser: _b, headless: _h, ...rules }: Permissions) => api.put<Permissions>('/settings/automation', rules), onSuccess: d => { client.setQueryData(['automation'], d); client.invalidateQueries({ queryKey: ['daily'] }) } })
+  return <><Loaded query={q}>{p => <DailyRules key={`${p.daily_time}${p.auto_min_score}`} saved={p} busy={save.isPending} onSave={save.mutate} />}</Loaded>
+    <Panel title="What JobHunt may do"><ErrorNote error={save.error} /><Loaded query={q}>{p => <VStack gap={5} className="max-w-[75ch]">{PERMISSIONS.map(([k, l, d]) => <Switch key={k} label={l} description={d} labelPosition="start" labelSpacing="spread" width="100%" value={p[k]} isDisabled={save.isPending} onChange={on => save.mutate({ ...p, [k]: on })} />)}<Text color="secondary">Forms open in {p.browser === 'chrome' ? 'Chrome' : p.browser}{p.headless ? ', without a visible window' : ', in a window you can watch'}.</Text></VStack>}</Loaded></Panel>
     <Panel title="What it never does"><List listStyle="disc" density="compact">{NEVER.map(n => <ListItem key={n} label={n} />)}</List></Panel></>
+}
+
+const STEPS = [['auto_prepare', 'Prepare the best matches', 'Makes a resume and answers for each, up to your daily number.'], ['auto_fill', 'Fill their forms', 'Opens each form, fills it and stops. You read it and press Submit.']] as const
+function DailyRules({ saved, busy, onSave }: { saved: Permissions; busy: boolean; onSave: (p: Permissions) => void }) {
+  const [at, setAt] = useState(saved.daily_time), [score, setScore] = useState(saved.auto_min_score)
+  const off = busy || !saved.daily_run
+  return <Panel title="Every day, by itself">
+    <VStack gap={5} className="max-w-[75ch]">
+      <Switch label="Look for jobs every day" description="Runs once a day while JobHunt is open on this computer. If the computer was off at that time, it runs when JobHunt next starts." labelPosition="start" labelSpacing="spread" width="100%" value={saved.daily_run} isDisabled={busy} onChange={daily_run => onSave({ ...saved, daily_run })} />
+      {STEPS.map(([k, l, d]) => <Switch key={k} label={l} description={d} labelPosition="start" labelSpacing="spread" width="100%" value={saved[k]} isDisabled={off || (k === 'auto_fill' && !saved.fill_forms)} onChange={on => onSave({ ...saved, [k]: on })} />)}
+      <Fields max={2}><TimeInput label="Start at" value={at as ISOTimeString} isDisabled={off} onChange={v => v && setAt(v.slice(0, 5))} /><NumberInput label="Lowest score to prepare" min={0} max={100} value={score} isDisabled={off || !saved.auto_prepare} onChange={setScore} /></Fields>
+      <HStack><Button label="Save time and score" isLoading={busy} isDisabled={off || (at === saved.daily_time && score === saved.auto_min_score)} onClick={() => onSave({ ...saved, daily_time: at, auto_min_score: score })} /></HStack>
+    </VStack>
+  </Panel>
 }
 
 interface DatabaseInfo { host: string; latency_ms: number; migrations: { name: string; applied_at: string }[]; counts: Record<string, number> }

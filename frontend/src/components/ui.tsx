@@ -83,12 +83,12 @@ const TOKEN = { plain: 'default', good: 'green', warn: 'yellow', bad: 'red', bra
 export const Tag = ({ tone = 'plain', label, why }: { tone?: Tone; label: string; why?: string }) => <Token size="sm" color={TOKEN[tone]} label={label} description={why} />
 
 const FLAG: Record<string, [string, Tone, string]> = {
-  STRETCH: ['Stretch', 'warn', 'One required skill is missing'], OLD: ['Old', 'plain', 'Posted longer ago than your limit'], 'SCAM RISK': ['Scam risk', 'bad', 'Asks for money or uses a free email address'],
-  'ALREADY APPLIED': ['Already applied', 'good', ''], 'APPLY BY HAND': ['Apply by hand', 'plain', 'You apply on the site. JobHunt prepares everything'], 'NEEDS YOU': ['Needs you', 'warn', 'Something only you can add'],
+  STRETCH: ['Stretch', 'warn', 'One required skill or up to a year of experience is missing'], OLD: ['Old', 'plain', 'Posted longer ago than your limit'], 'SCAM RISK': ['Scam risk', 'bad', 'Asks for money or uses a free email address'],
+  'ALREADY APPLIED': ['Already applied', 'good', ''], 'APPLY BY HAND': ['Apply by hand', 'plain', 'You apply on the site. Check that the employer’s own careers page lists this job before you do'], 'NEEDS YOU': ['Needs you', 'warn', 'Something only you can add'],
 }
 export const Flag = ({ flag }: { flag: string }) => { const [label, tone, why] = FLAG[flag] ?? [flag, 'plain', '']; return <Tag label={label} tone={tone} why={why} /> }
 
-const STATUS: Record<string, 'success' | 'warning' | 'error' | 'accent'> = { 'NEEDS YOU': 'warning', 'READY FOR REVIEW': 'accent', SUBMITTED: 'success', 'UNDER REVIEW': 'success', INTERVIEW: 'success', OFFER: 'success', REJECTED: 'error' }
+const STATUS: Record<string, 'success' | 'warning' | 'error' | 'accent'> = { 'NEEDS YOU': 'warning', 'READY FOR REVIEW': 'accent', SUBMITTED: 'success', 'UNDER REVIEW': 'success', ASSESSMENT: 'success', INTERVIEW: 'success', OFFER: 'success', REJECTED: 'error' }
 export const Status = ({ status }: { status: string }) => <HStack gap={1.5} align="center" className="whitespace-nowrap"><span aria-hidden className="inline-flex"><StatusDot variant={STATUS[status] ?? 'neutral'} label="" /></span><Text weight="medium">{sentence(status)}</Text></HStack>
 
 export const Score = ({ value, bar }: { value: number; bar?: boolean }) => <VStack gap={1} className={bar ? 'w-14' : ''}>

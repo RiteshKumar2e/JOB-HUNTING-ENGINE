@@ -10,7 +10,7 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import type { ISODateString } from '@astryxdesign/core/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { api, download } from '../api'
 import { copy } from '../components/DraftEditor'
 import { plural } from '../components/format'
@@ -40,6 +40,7 @@ function One({ id }: { id: string }) {
   const dirty = Object.keys(edits).length > 0
   return <Loaded query={q} rows={8}>{a => {
     const need = a.fields.filter(f => f.status === 'NEEDS YOU').length, hand = a.route === 'BY_HAND', open = ['PREPARED', 'NEEDS YOU', 'READY FOR REVIEW'].includes(a.status)
+    if (!open) return <Navigate replace to={`/app/tracker/${id}`} />
     const set = (i: number, v: Partial<{ value: string; remember: boolean }>) => setEdits(e => ({ ...e, [i]: { ...(e[i] ?? { value: a.fields[i].value, remember: true }), ...v } }))
     const input = (f: Field, i: number) => {
       const common = { label: f.label, value: edits[i]?.value ?? f.value, onChange: (value: string) => set(i, { value }) }

@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from ..db import get_db
 from .tracker import AFTER, today
 
-RESPONDED = {"INTERVIEW", "OFFER", "REJECTED"}
+RESPONDED = {"ASSESSMENT", "INTERVIEW", "OFFER", "REJECTED"}
 
 
 async def report() -> dict:

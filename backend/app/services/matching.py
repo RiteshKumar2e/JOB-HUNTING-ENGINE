@@ -24,6 +24,21 @@ def title_matches(title: str, roles: list[str]) -> str | None:
     return next((r for r in roles if title_tokens(r) and title_tokens(r) <= have), None)
 
 
+GENERIC = {"engineer", "manager", "analyst", "intern", "associate", "specialist", "consultant", "scientist", "architect", "engineering"}
+
+
+def closer_titles(titles: list[str], roles: list[str], count: int = 2) -> list[str]:
+    """Real titles seen in the search that share a telling word with a target role but don't match it. Most common first."""
+    wanted = set().union(*map(title_tokens, roles)) - GENERIC if roles else set()
+    seen: dict[frozenset, list] = {}
+    for title in titles:
+        name = re.split(r"\s*[,(|/:]|\s+[-–]\s+", title)[0].strip()
+        tokens = title_tokens(name)
+        if tokens & wanted and len(tokens) <= 4 and not title_matches(title, roles):
+            seen.setdefault(frozenset(tokens), []).append(re.sub(r"(?i)^(?:senior|junior|sr\.?|jr\.?|lead|staff|principal)\s+", "", name))
+    return [names[0] for names in sorted(seen.values(), key=len, reverse=True)[:count]]
+
+
 CITY_ALIASES = [{"bengaluru", "bangalore"}, {"gurugram", "gurgaon"}, {"mumbai", "bombay"}, {"chennai", "madras"}, {"kolkata", "calcutta"},
                 {"delhi", "new delhi", "delhi ncr", "ncr"}, {"pune", "poona"}, {"kochi", "cochin"}, {"thiruvananthapuram", "trivandrum"}, {"vadodara", "baroda"}]
 INDIA = re.compile(r"(?i)\b(?:india|bengaluru|bangalore|gurugram|gurgaon|mumbai|chennai|kolkata|delhi|noida|pune|hyderabad|kochi|cochin|ahmedabad|jaipur|indore|chandigarh|mohali|coimbatore|"

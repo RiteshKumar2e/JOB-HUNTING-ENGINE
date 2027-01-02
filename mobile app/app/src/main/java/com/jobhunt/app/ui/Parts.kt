@@ -138,7 +138,7 @@ class Loaded<T> {
     "NEEDS YOU", "READY FOR REVIEW", "STRETCH", "APPLY BY HAND" -> Tag(words(status), Ink.amber, Ink.amberWash)
     "INTERVIEW", "OFFER", "READY", "SUBMITTED" -> Tag(words(status), Ink.green, Ink.greenWash)
     "REJECTED", "SCAM RISK" -> Tag(words(status), Ink.red, Ink.redWash)
-    "PREPARED", "UNDER REVIEW" -> Tag(words(status), Ink.slate, Ink.slateWash)
+    "PREPARED", "UNDER REVIEW", "ASSESSMENT" -> Tag(words(status), Ink.slate, Ink.slateWash)
     else -> Tag(words(status))
 }
 

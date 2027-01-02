@@ -22,6 +22,34 @@ class Settings(BaseSettings):
     browser_headless: bool = False
     timezone: str = "Asia/Kolkata"
 
+    # Accounts. Off: one person, no sign-in. On: everyone registers and gets a database of their own.
+    multi_user: bool = False
+    accounts_database_url: str = ""
+    accounts_auth_token: str = ""
+    turso_api_token: str = ""
+    turso_org: str = ""
+    turso_group: str = "default"
+    owner_email: str = ""
+    admin_emails: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""
+
+    @property
+    def mail_configured(self) -> bool:
+        return bool(self.smtp_host and self.mail_from)
+
+    @property
+    def admins(self) -> set[str]:
+        return {e.strip().lower() for e in f"{self.owner_email},{self.admin_emails}".split(",") if e.strip()}
+
+    @property
+    def headless(self) -> bool:
+        """Nobody sits at a server, so its browser never has a window."""
+        return self.browser_headless or self.multi_user
+
     @property
     def gmail_configured(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret and self.token_encryption_key)

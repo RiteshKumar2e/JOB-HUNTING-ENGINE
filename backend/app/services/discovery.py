@@ -8,7 +8,7 @@ from ..errors import AppError, NeedsSetup
 from ..providers import PROVIDERS, Posting, ProviderError, http_client
 from ..schemas import Profile, ScoringPrefs
 from .jobs import save_postings
-from .matching import city_matches, company_key, eligible_from_india, title_matches
+from .matching import city_matches, closer_titles, company_key, eligible_from_india, title_matches
 from .profile import load_automation, load_prefs, require_confirmed
 from .scoring import age_days
 from .text import norm, parse_experience
@@ -56,7 +56,8 @@ async def check_company(http, company: dict, profile: Profile, prefs: ScoringPre
             continue
         if experience_ok(profile, prefs, p):
             matches.append(p)
-    return {"listed": len(listed), "title": len(by_title), "place": len(by_place), "old": len(by_place) - len(fresh), "matches": matches, "unread": unread}
+    return {"listed": len(listed), "title": len(by_title), "place": len(by_place), "old": len(by_place) - len(fresh), "matches": matches, "unread": unread,
+            "near": [p.title for p in listed if not title_ok(profile, p.title) and place_ok(profile, p)]}
 
 
 async def run_search(progress: Progress, *, transport=None, company_ids: list[int] | None = None) -> dict:
@@ -72,6 +73,7 @@ async def run_search(progress: Progress, *, transport=None, company_ids: list[in
     alerts = {"emails": 0, "jobs": 0, "note": "Gmail isn't connected"}
     status = "STOPPED"
     saved = {"ids": [], "new": 0}
+    near: list[str] = []
     try:
         await progress(f"Checking {len(companies)} companies")
         gate = asyncio.Semaphore(CONCURRENCY)
@@ -96,6 +98,7 @@ async def run_search(progress: Progress, *, transport=None, company_ids: list[in
                     else:
                         checked.append(c["name"])
                         found += res["matches"]
+                        near += res["near"]
                         for k in totals:
                             totals[k] += res[k]
                         if res["matches"] or done % 10 == 0:
@@ -118,7 +121,8 @@ async def run_search(progress: Progress, *, transport=None, company_ids: list[in
         status = "DONE"
     finally:
         summary = {"checked": len(checked), "checked_names": sorted(checked), "failed": failed, "alerts": alerts, "matches": len(saved["ids"]), "new": saved["new"], "dropped_old": totals["old"], "unreadable": totals["unread"],
-                   "listed": totals["listed"], "title_matches": totals["title"], "place_matches": totals["place"]}
+                   "listed": totals["listed"], "title_matches": totals["title"], "place_matches": totals["place"],
+                   "closer_titles": closer_titles(near, profile.preferences.target_roles) if len(saved["ids"]) < 10 else []}
         await db.execute("UPDATE searches SET finished_at=?, status=?, summary=? WHERE id=?", (now_iso(), status, dumps(summary), search_id))
     await set_setting("ranked_list", await build_list(saved["ids"]))
     await audit("search.finished", "search", search_id, {k: summary[k] for k in ("checked", "matches", "new", "dropped_old")})

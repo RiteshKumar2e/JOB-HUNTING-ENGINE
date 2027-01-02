@@ -73,3 +73,8 @@ def test_salary_scam_and_skills():
     assert set(find_skills("Go, C++, React.js, k8s and REST APIs")) == {"Go", "C++", "React", "Kubernetes", "REST APIs"}
     must, nice = split_requirements("Requirements:\n- Python\n- Docker is a plus\nAbout us\nWe use Java\nPreferred:\n- Rust")
     assert "Python" in must and "Docker" in nice and "Rust" in nice and "Java" not in must + nice
+
+
+def test_one_year_short_is_a_stretch(profile):
+    assert "STRETCH" in score(profile, description="Requirements:\n- Python, PyTorch\n- 1 to 3 years of experience")["flags"]
+    assert "STRETCH" not in score(profile, description="Requirements:\n- Python, PyTorch\n- 4 to 6 years of experience")["flags"]

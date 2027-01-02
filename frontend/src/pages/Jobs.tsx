@@ -39,9 +39,11 @@ export default function Jobs() {
   const all = useQuery({ queryKey: ['jobs', sent, sort, page], placeholderData: keepPreviousData, queryFn: () => api.get<{ total: number; jobs: Job[] }>(`/jobs?${new URLSearchParams({ ...Object.fromEntries(Object.entries(sent).filter(([, v]) => v)), sort, limit: String(SIZE), offset: String((page - 1) * SIZE) })}`) })
   const searches = useQuery({ queryKey: ['searches'], queryFn: () => api.get<SearchRun[]>('/searches') })
   const pick = ranked.data?.filter(j => j.score >= 60 && !j.application_status).slice(0, 3) ?? []
+  const closer = searches.data?.[0]?.summary.closer_titles ?? []
   const filtered = Object.values(f).some(Boolean)
   return <Page title="Discover Jobs" lead="Searches company job boards and your Gmail job alerts, then scores each job against your profile." actions={<><Button label="Add a job" onClick={() => setAdding(true)} /><Button variant="primary" label="Find new jobs" isDisabled={busy} onClick={run} /></>}>
     <ErrorNote error={error} />
+    {closer.length > 0 && <Note title="Fewer than 10 jobs matched" action={<Button label="Edit target roles" href="/app/profile?tab=jobs" />}>{`Your cities also have openings called ${closer.join(' and ')}. Add ${closer.length > 1 ? 'them' : 'it'} to your target roles if ${closer.length > 1 ? 'they suit' : 'it suits'} you.`}</Note>}
     <Panel title="Today’s list" flush action={pick.length > 0 && <Text color="secondary">Suggested: {pick.map(p => p.number).join(', ')}</Text>}><Loaded query={ranked}>{jobs => <JobTable numbered label="Today’s list" jobs={jobs} empty={<Empty title="No list for today yet">Your next search makes it, with the 10 best matches.</Empty>} />}</Loaded></Panel>
     <Panel title="All jobs" flush action={<Pick label="Sort by" hideLabel width={210} value={sort} onChange={v => { setSort(v); setPage(1) }} options={[['score', 'Best match first'], ['posted', 'Newest posting first'], ['found', 'Recently found first'], ['company', 'Company A to Z']]} />}>
       <VStack gap={3} className="border-b border-border bg-body/60 p-4">

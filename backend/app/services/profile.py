@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .. import tenant
 from ..config import BACKEND_DIR
 from ..db import audit, get_db, get_setting, now_iso
 from ..errors import NeedsSetup
@@ -12,11 +13,11 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 RESUMES = BACKEND_DIR / "private" / "resumes"
 
 
-async def seed() -> None:
+async def seed(own_files: bool = True) -> None:
     db = get_db()
     companies = json.loads((DATA / "companies.json").read_text(encoding="utf-8"))
     if not await db.one("SELECT id FROM profile"):
-        data = first_profile()
+        data = first_profile() if own_files else Profile()
         await db.execute("INSERT OR IGNORE INTO profile(id,data,updated_at) VALUES (1,?,?)", (data.model_dump_json(), now_iso()))
     if not await db.one("SELECT id FROM companies LIMIT 1"):
         await db.transaction([("INSERT OR IGNORE INTO companies(name,provider,slug) VALUES (?,?,?)", (c["name"], c["provider"], c["slug"])) for c in companies])
@@ -80,7 +81,12 @@ async def require_confirmed() -> Profile:
 
 
 async def load_prefs() -> ScoringPrefs:
-    return ScoringPrefs.model_validate(await get_setting("scoring", {}))
+    prefs = ScoringPrefs.model_validate(await get_setting("scoring", {}))
+    mine = tenant.current.get()
+    if mine:
+        from .accounts import PLANS
+        prefs.daily_prepare_limit = min(prefs.daily_prepare_limit, PLANS[mine.plan]["daily_prepare"])
+    return prefs
 
 
 async def load_automation() -> AutomationPrefs:

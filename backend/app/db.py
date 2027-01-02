@@ -14,6 +14,7 @@ from typing import Any, Iterable, Sequence
 
 import httpx
 
+from . import tenant
 from .config import get_settings
 from .errors import AppError
 
@@ -150,11 +151,11 @@ class Database:
                 raise DatabaseError(err.get("message", "transaction failed"))
         return [Result.parse(r) for r in result["step_results"][1:commit]]
 
-    async def migrate(self) -> list[str]:
+    async def migrate(self, folder: Path = MIGRATIONS) -> list[str]:
         await self.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
         done = {r["name"] for r in await self.execute("SELECT name FROM schema_migrations")}
         applied = []
-        for path in sorted(MIGRATIONS.glob("*.sql")):
+        for path in sorted(folder.glob("*.sql")):
             if path.name in done:
                 continue
             script = path.read_text(encoding="utf-8")
@@ -169,8 +170,13 @@ _db: Database | None = None
 
 def get_db() -> Database:
     global _db
+    s = get_settings()
+    if s.multi_user:
+        mine = tenant.current.get()
+        if not mine:
+            raise AppError("Sign in to continue", "SIGN_IN", 401)
+        return mine.db
     if _db is None:
-        s = get_settings()
         _db = Database(s.turso_database_url, s.turso_auth_token)
     return _db
 

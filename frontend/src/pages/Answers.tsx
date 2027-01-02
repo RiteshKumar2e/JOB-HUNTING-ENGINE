@@ -6,6 +6,7 @@ import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
+import { SaveFile } from '../components/SaveFile'
 import { plural } from '../components/format'
 import { ErrorNote, Loaded, Page, Panel, Tag } from '../components/ui'
 import type { Answer } from '../types'
@@ -18,7 +19,7 @@ export default function Answers() {
   const [fresh, setFresh] = useState({ question: '', answer: '' })
   const client = useQueryClient()
   const save = useMutation({ meta: { done: 'Answer saved' }, mutationFn: (v: Saved) => api.put<Answer[]>('/answers', v), onSuccess: (d, v) => { client.setQueryData(['answers'], d); if (v.key === 'new') setFresh({ question: '', answer: '' }) } })
-  return <Page title="Answer Bank" lead="Ready answers for questions that forms repeat. The open ones are written again for each job, unless you save your own wording here.">
+  return <Page title="Answer Bank" lead="Ready answers for questions that forms repeat. The open ones are written again for each job, unless you save your own wording here." actions={<SaveFile name="answer_bank.md" label="Download" />}>
     <ErrorNote error={save.error} />
     <Loaded query={q}>{list => <>
       {([['Facts', list.filter(a => FACTS.includes(a.key))], ['Open answers', list.filter(a => !FACTS.includes(a.key) && !a.key.startsWith('q:'))], ['Questions you’ve answered before', list.filter(a => a.key.startsWith('q:'))]] as const).map(([title, items]) => items.length > 0 && <Panel key={title} title={title} flush action={title === 'Facts' && <Button size="sm" label="Edit in Master Profile" href="/app/profile" />}><div className="divide-y divide-border">{items.map(a => <Row key={a.key + a.answer} a={a} save={save.mutate} busy={save.isPending} />)}</div></Panel>)}

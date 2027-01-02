@@ -12,7 +12,9 @@ from urllib.parse import urlencode
 
 from reportlab.graphics.barcode.qrencoder import QRCode, QRErrorCorrectLevel
 
+from ..config import get_settings
 from ..db import audit, get_setting, now_iso, set_setting
+from ..tenant import account_id
 
 KEY = "phone"
 _cache: dict | None = None  # asked on every request from the phone, so not read from Turso each time
@@ -20,6 +22,8 @@ _cache: dict | None = None  # asked on every request from the phone, so not read
 
 async def _state() -> dict:
     global _cache
+    if get_settings().multi_user:
+        return await get_setting(KEY, {}) or {}
     if _cache is None:
         _cache = await get_setting(KEY, {}) or {}
     return _cache
@@ -64,6 +68,8 @@ async def _listening(ip: str, port: int) -> bool:
 
 
 async def status(port: int) -> dict:
+    if get_settings().multi_user:
+        return {"paired_at": (await _state()).get("created_at"), "address": get_settings().frontend_origin, "reachable": True, "port": port}
     ip = network_address()
     return {"paired_at": (await _state()).get("created_at"), "address": f"http://{ip}:{port}" if ip else None, "reachable": bool(ip) and await _listening(ip, port), "port": port}
 
@@ -93,4 +99,8 @@ async def unpair() -> None:
 async def _save(value: dict) -> None:
     global _cache
     await set_setting(KEY, value)
-    _cache = value
+    if get_settings().multi_user:
+        from .accounts import save_phone
+        await save_phone(account_id(), value.get("hash"))
+    else:
+        _cache = value

@@ -10,7 +10,8 @@ import { HStack, VStack } from '@astryxdesign/core/Stack'
 import { Text } from '@astryxdesign/core/Text'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useHealth, type Health } from './accounts'
 import { api, ApiError, setAccess } from './api'
 import { Shell } from './components/Shell'
 import { TaskProvider } from './components/tasks'
@@ -19,6 +20,7 @@ import { PasswordInput } from './components/PasswordInput'
 import { usePageMeta } from './site/meta'
 import Dashboard from './pages/Dashboard'
 
+const Admin = lazy(() => import('./pages/Account'))
 const Analytics = lazy(() => import('./pages/Analytics'))
 const Answers = lazy(() => import('./pages/Answers'))
 const Applications = lazy(() => import('./pages/Applications'))
@@ -33,17 +35,19 @@ const Settings = lazy(() => import('./pages/Settings'))
 const Shortlist = lazy(() => import('./pages/Shortlist'))
 const Tracker = lazy(() => import('./pages/Tracker'))
 
-interface Health { ok: boolean; database: string; message: string }
 
 /** The private dashboard. Explains what's missing before it can open. */
 export default function AppArea() {
   usePageMeta('JobHunt', 'Your JobHunt dashboard.', true)
-  const health = useQuery({ queryKey: ['health'], queryFn: () => api.get<Health>('/health'), refetchInterval: q => (q.state.data?.ok ? false : 8000) })
+  const health = useHealth()
+  const at = useLocation()
   const session = useQuery({ queryKey: ['session'], queryFn: () => api.get('/session'), enabled: !!health.data?.ok })
   if (health.isPending) return <Connecting />
   if (health.error) return <Gate title="The backend isn’t running"><Text as="p">Start it from the project folder. This page connects by itself.</Text><CodeBlock hasLanguageLabel={false} language="bash" code={'cd backend\n.venv\\Scripts\\python -m uvicorn app.main:app --port 8000'} /></Gate>
   if (!health.data!.ok) return <DatabaseHelp health={health.data!} />
   if (session.error instanceof ApiError && session.error.code === 'ACCESS_TOKEN_REQUIRED') return <Unlock />
+  if (session.error instanceof ApiError && session.error.code === 'SIGN_IN') return <Navigate replace to={`/login${at.pathname === '/app' ? '' : `?next=${encodeURIComponent(at.pathname + at.search)}`}`} />
+  if (health.data!.accounts && session.isPending) return <Connecting />
   return <TaskProvider><Shell><Suspense fallback={<Spinner aria-label="Loading" />}><Routes>
     <Route index element={<Dashboard />} /><Route path="jobs" element={<Jobs />} /><Route path="jobs/:id" element={<JobDetail />} /><Route path="shortlist" element={<Shortlist />} />
     <Route path="resumes" element={<Resumes />} /><Route path="resumes/:id" element={<Resumes />} />
@@ -51,6 +55,7 @@ export default function AppArea() {
     <Route path="prepare/:id" element={<Prepare />} /><Route path="review/:id" element={<Review />} />
     <Route path="tracker" element={<Tracker />} /><Route path="tracker/:id" element={<Tracker />} /><Route path="analytics" element={<Analytics />} />
     <Route path="integrations" element={<Integrations />} /><Route path="settings" element={<Settings />} /><Route path="profile" element={<ProfilePage />} /><Route path="answers" element={<Answers />} />
+    {health.data!.accounts && <Route path="service" element={<Admin />} />}
     <Route path="*" element={<Page title="Page not found"><EmptyState title="There’s nothing at this address" actions={<Button label="Go to Overview" href="/app" />} /></Page>} />
   </Routes></Suspense></Shell></TaskProvider>
 }

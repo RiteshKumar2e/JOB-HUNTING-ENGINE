@@ -16,6 +16,7 @@ import { api } from '../api'
 import { DataTable } from '../components/DataTable'
 import { DraftEditor } from '../components/DraftEditor'
 import { day, plural, sentence, SOURCE, time } from '../components/format'
+import { SaveFile } from '../components/SaveFile'
 import { Columns, Empty, ErrorNote, Fields, Loaded, Page, Panel, Pick, Status } from '../components/ui'
 import type { Application, Draft, Overview } from '../types'
 
@@ -24,7 +25,7 @@ export default function Tracker() {
   return id ? <One key={id} id={id} /> : <All />
 }
 
-const STATUSES = ['SHORTLISTED', 'PREPARED', 'NEEDS YOU', 'READY FOR REVIEW', 'SUBMITTED', 'UNDER REVIEW', 'INTERVIEW', 'OFFER', 'REJECTED', 'CLOSED']
+const STATUSES = ['SHORTLISTED', 'PREPARED', 'NEEDS YOU', 'READY FOR REVIEW', 'SUBMITTED', 'UNDER REVIEW', 'ASSESSMENT', 'INTERVIEW', 'OFFER', 'REJECTED', 'WITHDRAWN', 'CLOSED']
 /** What each sortable column compares. Empty dates go last whichever way the column is sorted. */
 const SORT: Record<string, (a: Application) => string | number | null> = { role: a => a.title.toLowerCase(), status: a => STATUSES.indexOf(a.status), score: a => a.score, applied: a => a.applied_at, follow: a => (a.follow_up_done ? null : a.follow_up_at), updated: a => a.updated_at }
 
@@ -38,7 +39,7 @@ function All() {
     const { sortKey, direction } = sort[0] ?? { sortKey: 'updated', direction: 'descending' }, x = SORT[sortKey](a), y = SORT[sortKey](b)
     return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x < y ? -1 : 1) * (direction === 'ascending' ? 1 : -1)
   }
-  return <Page title="Tracker" lead={o.data && `${plural(o.data.applied_this_week.length, 'application')} this week, ${plural(due.length, 'follow-up')} due, ${o.data.replies_waiting.length} waiting for a reply, ${plural(o.data.interviews.length, 'interview')}.`}>
+  return <Page title="Tracker" lead={o.data && `${plural(o.data.applied_this_week.length, 'application')} this week, ${plural(due.length, 'follow-up')} due, ${o.data.replies_waiting.length} waiting for a reply, ${plural(o.data.interviews.length, 'interview')}.`} actions={<SaveFile name="tracker.xlsx" label="Download Excel" />}>
     {due.length > 0 && <Panel title="Follow up today" flush><List hasDividers>{due.map(b => <ListItem key={b.id} label={b.title} description={`${b.company}, applied ${day(b.applied_at)}`} endContent={<Button size="sm" label="Write the follow-up" href={`/app/tracker/${b.id}`} />} />)}</List></Panel>}
     <Panel flush>
       <HStack gap={3} wrap="wrap" align="end" className="border-b border-border p-4"><TextInput label="Search applications" isLabelHidden startIcon="search" hasClear width={280} placeholder="Role, company or recruiter" value={text} onChange={setText} /><Pick label="Status" hideLabel width={200} value={status} onChange={setStatus} options={[['', 'Any status'], ...STATUSES.map(s => [s, sentence(s)] as const)]} /></HStack>

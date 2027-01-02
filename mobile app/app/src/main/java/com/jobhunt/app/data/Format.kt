@@ -17,6 +17,9 @@ fun day(iso: String?, today: LocalDate = LocalDate.now()): String {
     return d.format(DateTimeFormatter.ofPattern(if (d.year == today.year) "d MMM" else "d MMM yyyy", Locale.ENGLISH))
 }
 
+/** "2 Jan, 8:00 am" */
+fun moment(iso: String?): String = runCatching { OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH)).replace("AM", "am").replace("PM", "pm") }.getOrDefault("")
+
 fun posted(iso: String?, today: LocalDate = LocalDate.now()): String {
     val d = local(iso) ?: return "Date not stated"
     return when (val n = today.toEpochDay() - d.toEpochDay()) { in Long.MIN_VALUE..0 -> "Posted today"; 1L -> "Posted yesterday"; else -> "Posted $n days ago" }

@@ -46,6 +46,9 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("top_jobs") val topJobs: List<Job> = emptyList(), @SerialName("needs_you") val needsYou: List<Brief> = emptyList(), val tracker: Tracker = Tracker(),
     val setup: Setup = Setup(), @SerialName("prepared_today") val preparedToday: Int = 0, @SerialName("daily_limit") val dailyLimit: Int = 0,
 )
+@Serializable data class DailyResult(val new: Int = 0, val prepared: List<String> = emptyList(), val filled: List<String> = emptyList(), val problems: List<String> = emptyList())
+@Serializable data class DailyRun(val status: String = "", @SerialName("started_at") val startedAt: String = "", val error: String? = null, val result: DailyResult? = null)
+@Serializable data class Daily(val on: Boolean = false, val ready: Boolean = false, @SerialName("next_at") val nextAt: String? = null, val last: DailyRun? = null)
 @Serializable data class LogLine(val message: String = "")
 @Serializable data class Task(val id: Int, val command: String = "", val status: String = "", val log: List<LogLine> = emptyList(), val error: String? = null)
 @Serializable data class TaskRef(@SerialName("task_id") val taskId: Int? = null)

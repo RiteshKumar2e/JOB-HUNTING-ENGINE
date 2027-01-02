@@ -11,7 +11,7 @@ import { CountBars } from '../components/CountBars'
 import { city, ago, applicationPath, day, plural, time } from '../components/format'
 import { useTasks } from '../components/tasks'
 import { Columns, Empty, ErrorNote, Loaded, Note, Page, Panel, Score, Status } from '../components/ui'
-import type { Dashboard as Data, Job } from '../types'
+import type { Daily, Dashboard as Data, Job } from '../types'
 import { describe, type Activity } from './Settings'
 
 export function useRun() {
@@ -27,6 +27,21 @@ const Figure = ({ label, value, note, to }: { label: string; value: number; note
 )
 
 const JobRows = ({ jobs, meta }: { jobs: Job[]; meta: (j: Job) => string }) => <List hasDividers>{jobs.map(j => <ListItem key={j.id} href={`/app/jobs/${j.id}`} startContent={<Score value={j.score} />} label={<Text weight="semibold">{j.title}</Text>} description={`${j.company}, ${city(j.location)}`} endContent={<Text type="supporting" color="secondary">{meta(j)}</Text>} />)}</List>
+
+function DailyPanel() {
+  const { watch, running } = useTasks()
+  const q = useQuery({ queryKey: ['daily'], queryFn: () => api.get<Daily>('/daily'), refetchInterval: 60_000 })
+  const start = useMutation({ mutationFn: () => api.post<{ task_id: number }>('/daily/start', {}), onSuccess: r => watch(r.task_id) })
+  return <Panel title="Daily run" action={<Button size="sm" label="Run now" isLoading={start.isPending} isDisabled={!!running || !q.data?.ready} onClick={() => start.mutate()} />}><ErrorNote error={start.error} /><Loaded query={q}>{({ on, ready, next_at, last }) => {
+    const r = last?.result
+    return <VStack gap={2}>
+      <Text>{!on ? 'Switched off.' : !ready ? 'Starts once you confirm your profile.' : last?.status === 'RUNNING' ? 'Running now.' : `Next: ${time(next_at!)}.`} {on && ready && 'It finds jobs, prepares the best ones and fills their forms. You press Submit.'}</Text>
+      {last && last.status !== 'RUNNING' && <Text color="secondary">Last run {time(last.started_at)}: {r ? `${plural(r.new, 'new job')}, ${r.prepared.length} prepared, ${plural(r.filled.length, 'form')} filled.` : `${last.error}.`}</Text>}
+      {r && r.problems.length > 0 && <List listStyle="disc" density="compact">{r.problems.slice(0, 4).map(p => <ListItem key={p} label={p} />)}</List>}
+      <Link href="/app/settings?tab=automation">Change what it does</Link>
+    </VStack>
+  }}</Loaded></Panel>
+}
 
 export default function Dashboard() {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api.get<Data>('/dashboard') })
@@ -51,6 +66,7 @@ export default function Dashboard() {
             <Panel title="Recently found" flush><Loaded query={recent}>{r => r.jobs.length ? <JobRows jobs={r.jobs} meta={j => (j.posted_at ? `Posted ${ago(j.posted_at).toLowerCase()}` : 'Date not known')} /> : <Empty title="No jobs yet">Your searches and Gmail alerts fill this list.</Empty>}</Loaded></Panel>
           </VStack>
           <VStack gap={5}>
+            <DailyPanel />
             <Panel title="Waiting for you" flush>{d.needs_you.length ? <List hasDividers>{d.needs_you.map(a => <ListItem key={a.id} href={applicationPath(a.id, a.status)} label={a.title} description={a.company} endContent={<Status status={a.status} />} />)}</List> : <Empty title="Nothing needs you right now">Questions and filled forms appear here.</Empty>}</Panel>
             <Panel title="Application pipeline">{d.totals.jobs ? <CountBars label="Jobs at each stage" data={d.funnel.map(f => ({ name: f.stage, count: f.count }))} /> : <Text color="secondary">It fills in after your first search.</Text>}</Panel>
             <Panel title="Follow-ups" flush>{follow.length ? <List hasDividers>{follow.map(b => <ListItem key={b.id} href={`/app/tracker/${b.id}`} label={b.title} description={b.company} endContent={due.some(x => x.id === b.id) ? <Text weight="medium" color="accent">Due now</Text> : <Text color="secondary">{day(b.follow_up_at)}</Text>} />)}</List> : <Empty title="No follow-ups yet">Each one is set 6 working days after you apply.</Empty>}</Panel>

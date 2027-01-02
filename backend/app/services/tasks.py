@@ -8,8 +8,10 @@ from typing import Any, Awaitable, Callable
 
 from ..db import audit, dumps, get_db, now_iso
 from ..errors import AppError
+from ..tenant import account_id
 
 log = logging.getLogger("jobhunt.tasks")
+DAILY_WORK = {"RUN", "PREPARE", "FILL"}  # what the daily run does, so none of these may run beside it
 
 
 class Progress:
@@ -23,16 +25,21 @@ class Progress:
 
 class TaskManager:
     def __init__(self) -> None:
-        self.running: dict[int, tuple[str, asyncio.Task]] = {}
+        self.running: dict[tuple[int, int], tuple[str, asyncio.Task]] = {}  # (account, task)
         self.on_stop: list[Callable[[], Awaitable[Any]]] = []
+
+    def mine(self) -> list[tuple[str, asyncio.Task]]:
+        return [v for (owner, _), v in self.running.items() if owner == account_id()]
 
     async def start(self, command: str, work: Callable[[Progress], Awaitable[Any]]) -> int:
         kind = command.split()[0]
-        if any(name.split()[0] == kind for name, _ in self.running.values()):
-            raise AppError(f"{kind} is already running. Wait for it, or type STOP.", "ALREADY_RUNNING", 409)
+        for name, _ in self.mine():
+            other = name.split()[0]
+            if other == kind or (kind in DAILY_WORK and other == "DAILY") or (kind == "DAILY" and other in DAILY_WORK):
+                raise AppError(f"{other} is already running. Wait for it, or type STOP.", "ALREADY_RUNNING", 409)
         res = await get_db().execute("INSERT INTO tasks(command,status,started_at) VALUES (?,?,?)", (command, "RUNNING", now_iso()))
         task_id = res.last_id
-        self.running[task_id] = (command, asyncio.create_task(self._run(task_id, command, work)))
+        self.running[account_id(), task_id] = (command, asyncio.create_task(self._run(task_id, command, work)))
         return task_id
 
     async def _run(self, task_id: int, command: str, work) -> None:
@@ -48,7 +55,7 @@ class TaskManager:
             log.exception("task %s failed", command)
             status, error = "FAILED", f"Unexpected error ({type(exc).__name__}). See the backend log."
         finally:
-            self.running.pop(task_id, None)
+            self.running.pop((account_id(), task_id), None)
         try:
             await get_db().execute("UPDATE tasks SET status=?, result=?, error=?, finished_at=? WHERE id=?",
                                    (status, dumps(result) if result is not None else None, error, now_iso(), task_id))
@@ -57,7 +64,8 @@ class TaskManager:
             log.exception("could not save the outcome of task %s", command)
 
     async def stop_all(self) -> list[str]:
-        active = list(self.running.values())
+        """Stops this account's work, never anyone else's."""
+        active = self.mine()
         for _, task in active:
             task.cancel()
         for hook in self.on_stop:

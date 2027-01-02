@@ -166,6 +166,11 @@ class AutomationPrefs(Model):
     read_gmail: bool = True
     fill_forms: bool = True
     submit_approved: bool = True
+    daily_run: bool = True
+    daily_time: str = Field("08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    auto_prepare: bool = True
+    auto_min_score: float = Field(60, ge=0, le=100)
+    auto_fill: bool = True
 
 
 class ScoringPrefs(Model):

@@ -1,10 +1,105 @@
-# JobHunt
+<div align="center">
 
-A personal job search workspace for engineers. It reads employers' public job boards, scores each job against your profile, prepares a one-page resume and answers for it, fills the application form, and stops. Nothing is submitted until you approve that form.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/jobhunt-logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="frontend/public/brand/jobhunt-logo-light.svg">
+  <img alt="JobHunt" src="frontend/public/brand/jobhunt-logo-light.svg" height="72">
+</picture>
 
-It runs on your own computer with your own Turso database. There is no sign-in: it answers only to the computer it runs on.
+**Find the right role. Make every application count.**
 
-## How it works
+JobHunt reads employers' own job boards, scores each job against your profile, writes a one-page resume and answers for the best ones, fills the application form, and stops. You read it and press Submit.
+
+![Python](https://img.shields.io/badge/Python-3.10%2B-7B1F2E?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-7B1F2E?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-7B1F2E?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-7B1F2E?logo=typescript&logoColor=white)
+![Turso](https://img.shields.io/badge/Turso-libSQL-7B1F2E?logo=turso&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Android-Kotlin-7B1F2E?logo=kotlin&logoColor=white)
+
+[Quick start](#quick-start) · [What it does every day](#what-it-does-every-day) · [Android app](#android-app) · [Settings](#settings) · [Security](#security)
+
+</div>
+
+![The Overview page: today's numbers, best matches and the daily run](.github/images/overview.png)
+
+*Every name, company and job in these pictures is invented.*
+
+## What it does
+
+| | |
+|---|---|
+| **Finds jobs** | Reads 91 companies' public boards on Greenhouse, Lever, Ashby and SmartRecruiters. LinkedIn and Naukri jobs arrive through your Gmail alerts |
+| **Scores them** | Out of 100: skills 40, experience 20, city and work mode 15, freshness 15, salary 10. Every point is explained, and you can change the weights |
+| **Warns you** | Marks stretch roles, old postings, jobs you already applied to, and posts that ask for money |
+| **Writes the resume** | One page, for that job, as PDF and Word. Each line is checked against your profile, so nothing is invented |
+| **Answers questions** | Drafts answers from your profile. What only you know waits for you |
+| **Fills the form** | Opens the employer's page in Chrome, fills it, and shows you a review |
+| **Keeps track** | Statuses, follow-ups after 6 working days, recruiter mail, reply rates, and an Excel download |
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/images/jobs.png" alt="Discover Jobs: today's numbered list with scores and missing skills"></td>
+    <td width="50%"><img src=".github/images/job.png" alt="One job with its score explained"></td>
+  </tr>
+  <tr>
+    <td><img src=".github/images/resume.png" alt="A resume made for one job, with its checks"></td>
+    <td><img src=".github/images/application.png" alt="Answers ready to paste into a form"></td>
+  </tr>
+</table>
+
+## What it does every day
+
+Once you confirm your profile, JobHunt runs by itself once a day, at 8:00 unless you change it.
+
+1. It searches every company on your list.
+2. It prepares the best new matches: 5 a day at most, scoring 60 or more.
+3. It fills the forms whose answers are all ready.
+4. It stops. The forms wait under **Applications** for you to read and submit.
+
+The backend has to be running. If the computer was off at 8:00, the run starts when the backend does. A failed run is tried again, up to three times. **Settings, Automation** has a switch for each step, the time and the lowest score.
+
+It never submits by itself, ticks a consent box, solves a CAPTCHA, enters a password or one-time code, or pays a fee.
+
+## Quick start
+
+You need Python 3.10 or later, Node.js 20.19 or 22.12 or later, Google Chrome, and a free [Turso](https://turso.tech) database. Commands are for Windows PowerShell. On macOS or Linux use `.venv/bin/` in place of `.venv\Scripts\`.
+
+**1. Install**
+
+```powershell
+git clone https://github.com/RiteshKumar2e/JOB-HUNTING-ENGINE.git
+cd JOB-HUNTING-ENGINE\backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env
+
+cd ..\frontend
+npm install
+copy .env.example .env
+```
+
+**2. Connect Turso**
+
+Create a database in the Turso dashboard, or with `turso db create jobhunt`. Get its address with `turso db show --url jobhunt` and a token with `turso db tokens create jobhunt`. Put them in `backend/.env` as `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. The tables are made on the first start.
+
+**3. Run**, in two terminals
+
+```powershell
+cd backend
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+```powershell
+cd frontend
+npm run dev
+```
+
+**4. Start**
+
+Open http://localhost:5173 and choose **Get started**. Upload your resume, add your target roles and cities, read every line, and confirm it. The first search starts straight away.
+
+## How it fits together
 
 ```text
 Browser ── http://localhost:5173 ── Vite (web app, passes /api on)
@@ -17,8 +112,8 @@ Browser ── http://localhost:5173 ── Vite (web app, passes /api on)
 
 | Folder | What's in it |
 |---|---|
-| `backend/app/routers` | HTTP endpoints: all in `api.py` |
-| `backend/app/services` | Discovery, scoring, resumes, answers, form filling, Gmail, tracking |
+| `backend/app/routers` | HTTP endpoints. `accounts.py` is used only with accounts |
+| `backend/app/services` | Discovery, scoring, resumes, answers, form filling, the daily run, Gmail, tracking |
 | `backend/app/providers` | Greenhouse, Lever, Ashby and SmartRecruiters |
 | `backend/app/migrations` | Database tables. New files are applied when the backend starts |
 | `backend/private` | Your own resumes. Ignored by git |
@@ -28,56 +123,31 @@ Browser ── http://localhost:5173 ── Vite (web app, passes /api on)
 | `frontend/public/brand` | Logo files |
 | `mobile app` | Android app, in Kotlin and Jetpack Compose |
 
-## What you need
+## Android app
 
-- Python 3.10 or later
-- Node.js 20.19 or later, or 22.12 or later (22.13 or later to rebuild the theme)
-- Google Chrome
-- A [Turso](https://turso.tech) database
+<p align="center">
+  <img src=".github/images/app-overview.png" width="23%" alt="App: overview and the daily run">
+  <img src=".github/images/app-jobs.png" width="23%" alt="App: jobs with their scores">
+  <img src=".github/images/app-job.png" width="23%" alt="App: one job's score explained">
+  <img src=".github/images/app-application.png" width="23%" alt="App: a prepared application">
+</p>
 
-## Install
+The app shows the same jobs, resumes and tracker on your phone. It talks to the backend on your computer, so both must be on the same network.
 
-Commands are for Windows PowerShell. On macOS or Linux use `.venv/bin/` in place of `.venv\Scripts\`.
+1. Start the backend so your phone can reach it: `.venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`. If Windows asks, allow private networks only.
+2. Install the APK from this repository's [Releases](https://github.com/RiteshKumar2e/JOB-HUNTING-ENGINE/releases) page, or build it as shown below.
+3. In JobHunt on the computer, open **Settings**, then **Phone**, and choose **Connect a phone**. Scan the code with the app.
 
-```powershell
-cd backend
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env
+Forms are still filled and submitted on the computer. The connection uses plain http on your own network, so use one you trust.
 
-cd ..\frontend
-npm install
-copy .env.example .env
-```
-
-## Connect Turso
-
-1. Create a database in the Turso dashboard, or run `turso db create jobhunt`.
-2. Get its address with `turso db show --url jobhunt` and a token with `turso db tokens create jobhunt`.
-3. Put them in `backend/.env` as `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
-
-The tables are made on the first start. There is no local database to fall back on, so the app explains what's missing if these are wrong.
-
-## Run
-
-In two terminals:
+To build it yourself you need JDK 17 or later and the Android SDK:
 
 ```powershell
-cd backend
-.venv\Scripts\python -m uvicorn app.main:app --port 8000
+cd "mobile app"
+.\gradlew testDebugUnitTest assembleDebug
 ```
 
-```powershell
-cd frontend
-npm run dev
-```
-
-Open http://localhost:5173 and choose **Get started**. Then:
-
-1. In **Master Profile**, upload a resume or fill in the tabs. Target roles and cities are required.
-2. Read every line and confirm it. Searching and resumes stay off until you do.
-3. In **Discover Jobs**, choose **Find new jobs**. A full search takes about a minute.
-4. **Prepare** a job, answer what it asks you, then fill, review and approve the form.
+`assembleRelease` signs the APK when `mobile app/keystore.properties` has `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Keep that file and the key safe and out of git. Updates only install over an app signed with the same key.
 
 ## Settings
 
@@ -128,6 +198,26 @@ Press Ctrl+K in the dashboard.
 | `TRACKER` | Opens your applications |
 | `STOP` | Stops whatever is running |
 
+## Accounts for several people
+
+JobHunt is made for one person, without a sign-in. With `MULTI_USER=true` it becomes a site where people register, verify their email and sign in.
+
+- Each account gets **a Turso database of its own**. A request can reach only the database of whoever is signed in, and a request from nobody reaches none.
+- Searches, daily runs, Gmail, phones and settings all belong to one account.
+- People can see and end their sessions, download everything, and delete their account with its database.
+- The **Service** page shows counts and can pause every daily run. It can't open anyone's data.
+
+| Name | Purpose |
+|---|---|
+| `MULTI_USER` | Turns accounts on |
+| `ACCOUNTS_DATABASE_URL`, `ACCOUNTS_AUTH_TOKEN` | A separate Turso database for accounts and sessions |
+| `TURSO_API_TOKEN`, `TURSO_ORG`, `TURSO_GROUP` | Makes a database for each new account |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | Sends verification and password links. Registration stays closed without it |
+| `TOKEN_ENCRYPTION_KEY` | Encrypts each account's database token |
+| `OWNER_EMAIL` | This address keeps the existing database and can open **Service** |
+
+On a server nobody can see the browser window, so a form that needs a CAPTCHA or a sign-in is left for the person to fill with the Paste Pack. For Gmail, Google must first verify your OAuth app, because reading mail is a restricted permission.
+
 ## Tests
 
 ```powershell
@@ -142,25 +232,6 @@ npm run build
 `tests/test_browser.py` fills a local test page in real Chrome. The other tests use a stand-in for Turso. To run them against a real libSQL server instead, set `LIBSQL_TEST_URL`. **They delete every table there, so never point it at your own database.** Use one server at a time, without `-n`.
 
 After editing `frontend/src/theme/jobhunt.ts`, run `npm run theme`. `npm run doctor` checks the Astryx setup.
-
-## Android app
-
-The app shows the same jobs, resumes and tracker on your phone. It talks to the backend on your computer, so both must be on the same network.
-
-1. Start the backend so your phone can reach it: `.venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`. If Windows asks, allow private networks only.
-2. Install the APK from this repository's Releases page.
-3. In JobHunt on the computer, open **Settings**, then **Phone**, and choose **Connect a phone**. Scan the code with the app.
-
-Forms are still filled and submitted on the computer. The connection uses plain http on your own network, so use one you trust.
-
-To build it yourself you need JDK 17 or later and the Android SDK:
-
-```powershell
-cd "mobile app"
-.\gradlew testDebugUnitTest assembleDebug
-```
-
-`assembleRelease` signs the APK when `mobile app/keystore.properties` has `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Keep that file and the key safe and out of git. Updates only install over an app signed with the same key.
 
 ## Troubleshooting
 
