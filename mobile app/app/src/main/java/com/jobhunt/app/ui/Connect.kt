@@ -55,9 +55,11 @@ import kotlinx.coroutines.launch
     }
     fun scan() {
         error = null
-        GmsBarcodeScanning.getClient(context, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()).startScan()
+        val failed = "The scanner couldn’t open. Type the address and code instead."
+        try { GmsBarcodeScanning.getClient(context, GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()).startScan()
             .addOnSuccessListener { found -> readPairing(found.rawValue.orEmpty())?.let { address = it.url; code = it.code; connect(it) } ?: run { error = "That isn’t a JobHunt code. Use the one in Settings, Phone." } }
-            .addOnFailureListener { error = "The scanner couldn’t open. Type the address and code instead." }
+            .addOnFailureListener { error = failed }
+        } catch (_: RuntimeException) { error = failed } // phones without Google Play services
     }
 
     Column(Modifier.fillMaxSize().background(Ink.ivory).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp, 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
