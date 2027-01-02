@@ -44,8 +44,12 @@ class Api(val connection: Connection) {
     @PublishedApi internal val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
 
     suspend fun bytes(method: String, path: String, body: RequestBody? = null): ByteArray = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url("${connection.url}/api$path").header("X-JobHunt", "1").header("X-Access-Token", connection.code)
-            .method(method, body ?: if (method == "GET" || method == "DELETE") null else ByteArray(0).toRequestBody()).build()
+        val request = try {
+            Request.Builder().url("${connection.url}/api$path").header("X-JobHunt", "1").header("X-Access-Token", connection.code)
+                .method(method, body ?: if (method == "GET" || method == "DELETE") null else ByteArray(0).toRequestBody()).build()
+        } catch (_: IllegalArgumentException) { // a code or address with characters that can't be sent
+            throw ApiException("The address or code isn’t right. Connect this phone again.", "BAD_CONNECTION")
+        }
         try {
             client.newCall(request).execute().use { res ->
                 val data = res.body?.bytes() ?: ByteArray(0)
@@ -60,9 +64,16 @@ class Api(val connection: Connection) {
         }
     }
 
-    suspend inline fun <reified T> call(method: String, path: String, body: RequestBody? = null): T = json.decodeFromString(bytes(method, path, body).decodeToString())
+    suspend inline fun <reified T> call(method: String, path: String, body: RequestBody? = null): T {
+        val text = bytes(method, path, body).decodeToString()
+        try { return json.decodeFromString(text) }
+        catch (_: IllegalArgumentException) { throw ApiException(UNREADABLE, "UNREADABLE") } // every serialization error is one of these
+    }
     suspend inline fun <reified T> get(path: String): T = call("GET", path)
     suspend inline fun <reified T> send(method: String, path: String, body: JsonElement): T = call(method, path, body.toString().toRequestBody(JSON))
+
+    /** Passes only when a JobHunt backend answers and accepts the code. */
+    suspend fun check() { if (!call<Session>("GET", "/session").ok) throw ApiException(UNREADABLE, "UNREADABLE") }
 
     suspend fun importResume(name: String, data: ByteArray, track: String): Imported = call(
         "POST", "/profile/import?track=${Uri.encode(track)}",
@@ -70,6 +81,7 @@ class Api(val connection: Connection) {
     )
 
     companion object {
+        const val UNREADABLE = "The reply wasn’t understood. Check the address, and update the app and the backend to the same version."
         val JSON = "application/json".toMediaType()
         private val client = OkHttpClient.Builder().connectTimeout(6, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
     }

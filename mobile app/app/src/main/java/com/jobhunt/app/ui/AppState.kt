@@ -87,8 +87,8 @@ class AppState(val api: Api, private val context: Context, private val scope: Co
             val intent = if (share) Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).apply { clipData = ClipData.newRawUri(name, uri) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
             else Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             start(intent, "Install a PDF reader to open this, or share it instead")
-        } catch (e: ApiException) { say(e.message.orEmpty()) }
+        } catch (e: ApiException) { say(e.message.orEmpty()) } catch (_: java.io.IOException) { say("The resume couldn’t be saved on this phone. Free some space and try again.") }
     }.let { }
 
-    private fun start(intent: Intent, missing: String) { try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { say(missing) } }
+    private fun start(intent: Intent, missing: String) { try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { say(missing) } catch (_: SecurityException) { say(missing) } }
 }

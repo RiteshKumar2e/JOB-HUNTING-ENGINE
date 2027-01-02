@@ -120,7 +120,7 @@ private fun strings(items: List<String>) = JsonArray(items.map { JsonPrimitive(i
             picked = null
             app.run {
                 val (name, data) = withContext(Dispatchers.IO) {
-                    val meta = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) to c.getLong(1) else null }
+                    val meta = runCatching { context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0).orEmpty() to c.getLong(1) else null } }.getOrNull()
                     if ((meta?.second ?: 0) > 5 * 1024 * 1024) throw ApiException("The file is larger than 5 MB")
                     val bytes = try { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } } catch (_: Exception) { null } ?: throw ApiException("The file couldn’t be opened")
                     (meta?.first ?: "resume.pdf") to bytes

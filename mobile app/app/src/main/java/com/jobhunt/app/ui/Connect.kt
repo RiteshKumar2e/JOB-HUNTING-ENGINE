@@ -49,7 +49,7 @@ import kotlinx.coroutines.launch
     fun connect(c: Connection) {
         busy = true; error = null
         scope.launch {
-            try { Api(c).bytes("GET", "/session"); onConnected(c) } catch (e: ApiException) { error = e.message }
+            try { Api(c).check(); onConnected(c) } catch (e: ApiException) { error = e.message }
             busy = false
         }
     }

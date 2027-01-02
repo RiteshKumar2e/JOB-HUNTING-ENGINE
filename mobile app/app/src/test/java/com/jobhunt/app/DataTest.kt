@@ -54,6 +54,13 @@ class DataTest {
             s.takeRequest().let { assertEquals("/api/jobs/4", it.path); assertEquals("secret", it.getHeader("X-Access-Token")); assertEquals("1", it.getHeader("X-JobHunt")) }
             try { api.get<Job>("/jobs/4"); fail() } catch (e: ApiException) { assertEquals("Connect it again", e.message); assertEquals("ACCESS_TOKEN_REQUIRED", e.code) }
         }
+        // None of these may close the app: each has to arrive as an ApiException with something to read.
+        listOf("कोड", "a\nb", "“code”").forEach { code -> try { Api(Connection("http://127.0.0.1:1", code)).check(); fail() } catch (e: ApiException) { assertEquals("BAD_CONNECTION", e.code) } }
+        MockWebServer().use { s ->
+            listOf("<!doctype html><title>Router</title>", "", "[]", "{}").forEach { s.enqueue(MockResponse().setBody(it)) }
+            val api = Api(Connection(s.url("/").toString().trimEnd('/'), "x"))
+            repeat(4) { try { api.check(); fail() } catch (e: ApiException) { assertEquals("UNREADABLE", e.code) } }
+        }
         try { Api(Connection("http://127.0.0.1:1", "")).get<Job>("/jobs/4"); fail() } catch (e: ApiException) { assertTrue(e.code == "OFFLINE") }
     }
 }
