@@ -14,7 +14,7 @@ from .errors import AppError
 from .routers.accounts import router as accounts_router
 from .routers.api import router
 from .security import guard
-from .services import accounts, daily
+from .services import accounts, daily, phone
 from .services.profile import seed
 from .services.automation import worker
 from .services.tasks import tasks
@@ -42,9 +42,11 @@ async def lifespan(_: FastAPI):
         log.error("Database not ready: %s", exc.message)
     daily.cut_short = ""
     clock = asyncio.create_task(daily.loop())
+    hello = asyncio.create_task(phone.announce())
     yield
     daily.cut_short = "The backend was closed"
     clock.cancel()
+    hello.cancel()
     for _, task in list(tasks.running.values()):
         task.cancel()
     await worker.shutdown()

@@ -27,6 +27,7 @@ async def db(monkeypatch, tmp_path):
         for r in await database.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_litestream%' AND name NOT LIKE 'libsql_%' ORDER BY rowid DESC"):
             await database.execute(f'DROP TABLE "{r["name"]}"')
     set_db(database)
+    monkeypatch.setattr(phone, "CODE_FILE", tmp_path / "phone-code.txt")
     phone.forget_cache()
     await prepare_database()
     yield database

@@ -136,7 +136,7 @@ The app shows the same jobs, resumes and tracker on your phone. It talks to the 
 
 1. Start the backend so your phone can reach it: `.venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`. If Windows asks, allow private networks only.
 2. Install the APK from this repository's [Releases](https://github.com/RiteshKumar2e/JOB-HUNTING-ENGINE/releases) page, or build it as shown below.
-3. In JobHunt on the computer, open **Settings**, then **Phone**, and choose **Connect a phone**. Scan the code with the app.
+3. The backend prints an address and a code in its terminal when it starts. Type both into the app and choose **Connect**. The code stays the same until you make a new one. To scan a code instead, open **Settings**, then **Phone**, on the computer.
 
 Forms are still filled and submitted on the computer. The connection uses plain http on your own network, so use one you trust.
 

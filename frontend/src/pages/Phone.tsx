@@ -30,7 +30,7 @@ export function Phone() {
         <Text as="p">In the app, choose <b>Scan the code</b>. Or type these in:</Text>
         <div><Text color="secondary" display="block">Address</Text><Text className="break-all" display="block">{pair.data.address}</Text></div>
         <div><Text color="secondary" display="block">Code</Text><Text className="break-all" display="block">{pair.data.code}</Text></div>
-        <Text as="p" color="secondary">The code is shown only now. Anyone who has it and is on your network can open JobHunt, so use it on a network you trust.</Text>
+        <Text as="p" color="secondary">The backend also prints this code in its terminal when it starts. Anyone who has it and is on your network can open JobHunt, so use it on a network you trust.</Text>
       </VStack></div>
       : s.paired_at && <Text as="p">A phone was connected on {day(s.paired_at)}.</Text>}
     <HStack gap={2} wrap="wrap"><Button variant={s.paired_at ? 'secondary' : 'primary'} label={s.paired_at ? 'Make a new code' : 'Connect a phone'} isLoading={pair.isPending} isDisabled={!s.address} onClick={() => (s.paired_at ? setAsking(true) : pair.mutate())} />
